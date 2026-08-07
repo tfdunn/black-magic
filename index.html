@@ -35,6 +35,10 @@
        written. (Added during the v10.8.x bean-list spacing hunt — the actual
        bug turned out to be a flex gap, but the rule is correct hygiene; keep.) */
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    /* Rapid taps on steppers/fields must step, not magnify: `manipulation`
+       drops iOS double-tap-to-zoom on interactive elements (pinch/pan keep
+       working elsewhere). Covers the editor's −/+ buttons and preset chips. */
+    button, input, select, textarea, .field { touch-action: manipulation; }
     body {
       font-family: var(--font);
       background: #ececef;
@@ -617,11 +621,20 @@
          = 46px (all line-heights pinned in px below). The list container must
          contribute NO extra spacing — see .bean-list. */
       padding: 6px 12px;
-      border-bottom: 1px solid #f0f0f0;
+      /* Divider is an INSET pseudo-element, not a border: the card box reaches
+         past the .app padding (v11.1 negative margins), and a full-width border
+         painted into the screen-edge gutters left stale divider slivers behind
+         after a list→form swap on iOS (composited tiles outside the next
+         screen's repaint area). Nothing paints in the gutters now. The
+         transparent border keeps the 47px row-pitch math intact. */
+      border-bottom: 1px solid transparent;
+      position: relative;
       cursor: pointer;
       /* Long-press = our Edit/Delete gesture; suppress iOS text-selection + callout */
       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     }
+    .brew-card::after { content: ''; position: absolute; left: 12px; right: 12px;
+      bottom: -1px; height: 1px; background: #f0f0f0; }
     .brew-card:active { background: #f7f7f7; }
     .brew-card .bc-top {
       display: flex;
@@ -959,7 +972,9 @@
       /* Borders that were #e8e8e8 / #f0f0f0 / #ddd */
       input.bean-name, input.roaster,
       .bean-grid, .bean-cell, .verdict-row, .text-field,
-      .brew-card, .ac-list { border-color: var(--hairline); }
+      .ac-list { border-color: var(--hairline); }
+      /* card divider is the inset ::after (border stays transparent — see base rule) */
+      .brew-card::after { background: var(--hairline); }
       .bean-grid .bean-cell { border-right-color: var(--hairline); border-top-color: var(--hairline); }
       input.bean-name:focus, input.roaster:focus { border-bottom-color: var(--secondary); }
       /* Bean form name/roaster were dark text (#000/#555) → invisible on dark */
@@ -1346,7 +1361,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v11.3 · cache v71</div>
+      <div class="tools-version" id="tools-version">v12 · cache v72</div>
     </div>
    </section>
 
@@ -1467,19 +1482,19 @@
     // promotion re-labels every cup of that recipe with zero rewriting.
     const BREW_RATINGS  = { '0':'ignore','1':'test','2':'best' };
     const FX = {
-      'dose':        {label:'Dose',  step:0.1, dec:1, trim:1, min:0,  max:99,  unit:'g',  presets:[23,24,25,72], type:'num'},
+      'dose':        {label:'Dose',  step:0.1, dec:1, trim:1, min:0,  max:999, unit:'g',  presets:[23,24,25,72], type:'num'},
       'grind':       {label:'Grind', step:0.5, dec:1, trim:1, min:0,  max:40,  unit:'#',  presets:[7,8,9,10],    type:'num'},
       'agitate':     {label:'Agitate', step:1, min:0, max:4,  presets:[0,1,2,3,4], type:'choice', words:AGITATE_WORDS},
       'contact':     {label:'Contact', step:30, min:60, max:600, presets:[210,240,270,300,390], type:'time'},
       'water':       {label:'Water', step:1, min:150, max:212, unit:'°F', presets:[196,200,204,208,212], type:'num'},
       'bloom':       {label:'Bloom', step:2, min:0, max:400, unit:'ml', presets:[80,100,120,300], type:'num'},
       'decay':       {label:'Pour Δ', step:1, min:0, max:100, unit:'%', presets:[85,90,95,100], type:'num'},
-      'brew-target': {label:'Target', step:10, min:0, max:9999, unit:'ml', presets:[350,1050], type:'num'},
+      'brew-target': {label:'Target', step:10, min:0, max:9999, unit:'ml', presets:[350,1050,1750], type:'num'},
       'time-val':    {label:'Time Δ', step:1, min:-999, max:999, signed:1, presets:[-25,-5,5,25], type:'num'},
-      'tds':         {label:'TDS', step:0.01, dec:2, min:0, max:9.99, presets:[1.70,1.71,1.72,1.73,1.74], type:'num'},
+      'tds':         {label:'TDS', step:0.01, dec:2, min:0, max:9.99, presets:[1.64,1.68,1.70,1.72,1.74], type:'num'},
       // * = the working per-brew value; the bean's un-starred TDS Aim is the
       // stabilized one it evolves toward (adopted when a cup saves as best, like the best-*)
-      'tds-aim':     {label:'TDS Aim*', step:0.01, dec:2, min:0, max:9.99, presets:[1.68,1.70,1.72,1.74,1.76], type:'num'},
+      'tds-aim':     {label:'TDS Aim*', step:0.01, dec:2, min:0, max:9.99, presets:[1.64,1.68,1.70,1.72,1.74], type:'num'},
       'brew-rating': {label:'Brew★', step:1, min:0, max:2, presets:[0,1,2], type:'choice', words:BREW_RATINGS},
       'bean-rating': {label:'Bean★', step:1, min:0, max:100, presets:[85,90,92,95,98], type:'num'}
     };
@@ -1613,18 +1628,31 @@
       return { dose:  tbl.dose[i - 1]  + t * (tbl.dose[i]  - tbl.dose[i - 1]),
                bloom: tbl.bloom[i - 1] + t * (tbl.bloom[i] - tbl.bloom[i - 1]) };
     }
-    // Σ over grind/water/contact of f(current) − f(best): the dose/bloom correction
-    // that keeps TDS + contact pinned while the flavor variables move off best.
-    function recipeCorrection(best){
+    // Σ over grind/water/contact of f(current) − f(baseline): the dose/bloom
+    // correction that keeps TDS + contact pinned while the flavor variables move
+    // off best. `contactBase` overrides the contact zero-point — batch scaling
+    // (v12) stretches the EXPECTED contact with the cube root of the size ratio,
+    // so a scaled-up brew at its expected contact carries no contact correction.
+    function recipeCorrection(best, contactBase){
       const s = getSens();
       let d = 0, bl = 0;
       ['grind','water','contact'].forEach(k => {
-        const nv = parseFloat(document.getElementById(k).value), ov = parseFloat(best[k]);
+        const nv = parseFloat(document.getElementById(k).value);
+        const ov = (k === 'contact' && contactBase != null) ? contactBase : parseFloat(best[k]);
         if (isNaN(nv) || isNaN(ov) || nv === ov) return;
         const fn = sensAt(s[k], nv), fo = sensAt(s[k], ov);
         d += fn.dose - fo.dose; bl += fn.bloom - fo.bloom;
       });
       return { dose: d, bloom: bl };
+    }
+    // Batch scaling (v12): dose & bloom scale LINEARLY with target output; contact
+    // stretches with the CUBE ROOT of the size ratio (rounded to 30s pour cycles):
+    // 350 → 1050 (3×) takes 25 g/80 ml/4:30 to 75 g/240 ml/6:30.
+    const roundCycle = secs => Math.max(CYCLE_SECS, Math.round(secs / CYCLE_SECS) * CYCLE_SECS);
+    function batchScale(best){
+      const curT = parseFloat(document.getElementById('brew-target').value);
+      const bestT = parseFloat(best.brewTarget);
+      return (curT > 0 && bestT > 0) ? curT / bestT : 1;
     }
     // Standardized dose & bloom (bean list): the bean's best translated to the
     // Tools DEFAULT recipe — aim normalized (dose ∝ TDS aim, 1st order) and the
@@ -1675,7 +1703,7 @@
     function buildSensTables(){
       const wrap = document.getElementById('sens-tables');
       const s = getSens();
-      FX['sens-tds'] = { label: 'TDS aim', step: 0.01, dec: 2, min: 1, max: 3, presets: [1.70, 1.71, 1.72, 1.73, 1.74], type: 'num' };
+      FX['sens-tds'] = { label: 'TDS aim', step: 0.01, dec: 2, min: 1, max: 3, presets: [1.64, 1.68, 1.70, 1.72, 1.74], type: 'num' };
       document.getElementById('sens-tds').value = String(s.tdsTarget);
       SENS_VARS.forEach(v => {
         const idx = s[v.key].levels.map((_, i) => i);
@@ -1908,24 +1936,47 @@
       const b = liveBean(currentBean.id);
       if (!b) return;
       const best = beanToRecipe(b);
-      const corr = recipeCorrection(best);
+      // Batch scaling: the sensitivity corrections are measured against the
+      // EXPECTED contact for this batch size (best contact × cbrt(size ratio)),
+      // so a cleanly scaled-up brew carries zero contact correction.
+      const scale = batchScale(best);
+      const expContact = roundCycle((parseFloat(best.contact) || 270) * Math.cbrt(scale));
+      const corr = recipeCorrection(best, expContact);
       // Different target strength scales the whole dose (dose ∝ TDS, 1st order):
       // aiming 1.60 on a bean dialed at 1.72 → dose × 1.60/1.72. Bloom is unscaled
-      // (no aim marginal yet).
+      // by aim (no aim marginal yet). Both scale linearly with batch size.
       const curAim = parseFloat(document.getElementById('tds-aim').value), bestAim = parseFloat(best.tdsAim);
       const ratio = (curAim > 0 && bestAim > 0) ? curAim / bestAim : 1;
       if (!doseTouched && best.dose !== '' && best.dose != null) {
-        document.getElementById('dose').value = String(Math.round((parseFloat(best.dose) + corr.dose) * ratio * 10) / 10);
+        document.getElementById('dose').value = String(Math.round((parseFloat(best.dose) + corr.dose) * ratio * scale * 10) / 10);
         renderField('dose');
       }
       if (!bloomTouched && best.bloom !== '' && best.bloom != null) {
-        document.getElementById('bloom').value = String(Math.round(parseFloat(best.bloom) + corr.bloom));
+        document.getElementById('bloom').value = String(Math.round((parseFloat(best.bloom) + corr.bloom) * scale));
         renderField('bloom');
       }
       updateRecipeHighlights();
       saveDraft();
     }
     ['grind','water','contact','tds-aim'].forEach(f => document.getElementById(f).addEventListener('change', autoSuggestDoseBloom));
+    // Changing the batch size re-derives the whole recipe: contact stretches to
+    // the expected value for the new size (manual dose/bloom overrides are
+    // deliberately re-armed — a batch change invalidates them), then the
+    // suggestion pass rescales dose & bloom. No live bean → contact still
+    // scales off the Tools default; dose/bloom stand as-is.
+    document.getElementById('brew-target').addEventListener('change', () => {
+      if (editingBrewId) return;                     // fixing a past record — leave it be
+      const b = (currentBean && currentBean.id) ? liveBean(currentBean.id) : null;
+      const best = b ? beanToRecipe(b) : getDefaultRecipe();
+      const scale = batchScale(best);
+      document.getElementById('contact').value =
+        String(roundCycle((parseFloat(best.contact) || 270) * Math.cbrt(scale)));
+      renderField('contact');
+      doseTouched = bloomTouched = false;
+      autoSuggestDoseBloom();
+      recalcSchedule();                              // contact was set directly (no change event)
+      resetTimer();
+    });
 
     // bean.best* → brew-style recipe object (falls back to defaults per field)
     function beanToRecipe(b){
@@ -2266,23 +2317,27 @@
     let lastNum = null;              // last big-number value (to trigger the bloom-in on change)
 
     // The rail readout through a brew, matched to the real pour ritual. `num` = the
-    // big cumulative weight to hit; `msg` = the flexible caption. First interval
-    // (0–30s): 0–10 bloom ("Fast Bloom", num = Bloom), 10–20 1st pour ("Pour Xml"),
-    // 20–30 "Agitate". Each later interval: "Pour Δml" (the marginal add) for the
-    // first 20s, then the live timer for the last 10s. Past contact → timer forever.
+    // big cumulative weight to hit INCLUDING the bloom (v12: total water poured IN —
+    // 80, 137, 189 … 430 — even though the scale is tared after the bloom). `msg` =
+    // the flexible caption. First interval (0–30s): 0–10 bloom ("Fast Bloom",
+    // num = Bloom), 10–20 1st pour ("Pour Xml"), 20–30 "Agitate". Each later
+    // interval: "Pour Δml" (the marginal add) for the first 20s, then the last 10s
+    // shows the POST-TARE cumulative — "109 in cup" — the scale reading to be at by
+    // the cycle's end (big number = input, small caption = output). Past contact →
+    // timer forever.
     function currentStep(s){
       const n = POUR_TARGETS.length;
       const bloom = parseFloat(document.getElementById('bloom').value) || 0;
       if (n === 0)        return { num: bloom, msg: 'Ready' };
       if (s < 10)         return { num: bloom, msg: 'Fast Bloom' };
-      if (s < 20)         return { num: POUR_TARGETS[0], msg: 'Pour ' + POUR_TARGETS[0] + 'ml' };
-      if (s < CYCLE_SECS) return { num: POUR_TARGETS[0], msg: 'Agitate' };
+      if (s < 20)         return { num: bloom + POUR_TARGETS[0], msg: 'Pour ' + POUR_TARGETS[0] + 'ml' };
+      if (s < CYCLE_SECS) return { num: bloom + POUR_TARGETS[0], msg: 'Agitate' };
       const cyc = Math.floor(s / CYCLE_SECS);                 // 1, 2, …
-      if (cyc >= n)       return { num: POUR_TARGETS[n - 1], msg: fmtTime(s) };   // past contact → timer
+      if (cyc >= n)       return { num: bloom + POUR_TARGETS[n - 1], msg: fmtTime(s) };   // past contact → timer
       const within = s - cyc * CYCLE_SECS;
-      const num = POUR_TARGETS[cyc];
+      const num = bloom + POUR_TARGETS[cyc];
       if (within < 20)    return { num, msg: 'Pour ' + (POUR_TARGETS[cyc] - POUR_TARGETS[cyc - 1]) + 'ml' };
-      return { num, msg: fmtTime(s) };                        // last 10s → live timer
+      return { num, msg: POUR_TARGETS[cyc] + ' in cup' };     // last 10s → scale target
     }
     function clearStepLabel(){ lastNum = null; }
 
@@ -2583,7 +2638,14 @@
         const dHot = dStar != null && !isNaN(tdsN) && tdsN > 0 && Math.abs(tdsN - aim) > 0.015;
         const bHot = bStar != null && !isNaN(bloomN) && Math.abs(bStar - bloomN) > 4;
         const deltas = compactDeltas(r, defRec);
-        const devTxt = deltas.length > 3 ? 'Many' : deltas.join(' ');
+        // Technique token (v12): a brew note starting with *XX* (e.g. "*HF* …",
+        // up to 8 chars) surfaces XX in the recipe Δ column — small technique
+        // variants (pour height/speed) that share a recipe signature stay
+        // visible per cup. Display-only: it never splits estimation cohorts.
+        const tech = /^\s*\*([^*]{1,8})\*/.exec(r.brewNote || '');
+        const toks = deltas.length > 3 ? ['Many'] : deltas.slice();
+        if (tech) toks.push(tech[1].trim());
+        const devTxt = toks.join(' ');
         const d = new Date(r.savedAt);
         const line = document.createElement('div');
         line.className = 'brew-line bl-grid' + (r.locked ? ' locked' : '') + (ignored ? ' ignored' : '');

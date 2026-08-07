@@ -288,7 +288,51 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
 - **Tools volume slider range widened to 0–100%** (was 0–40%) for louder beeps;
   default still 10%. (`SOUND_VOL` already scales per-voice gain.)
 
-## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards (latest)
+## v12 (August 2026) — bloom-inclusive dial + batch scaling + technique tokens (latest)
+- **Dial big number now INCLUDES the bloom** (`currentStep`): the sequence reads
+  80 → 137 → 189 → … → 430 (bloom + cumulative pour) — the total water poured IN,
+  even though the scale is tared after the bloom. The last 10s of each cycle no
+  longer shows the live timer; it shows the **post-tare cumulative** — "109 in
+  cup" — the scale reading to hit by the cycle's end (big number = input, caption
+  = output). Idle/bloom/agitate captions, overtime timer, and stop behavior
+  unchanged.
+- **Batch scaling** (TFD's spec, for summer cold-brew batches): changing Target
+  re-derives the recipe from the bean's best — **dose & bloom scale linearly,
+  contact stretches with the CUBE ROOT of the size ratio**, rounded to 30s
+  cycles (25 g/80 ml/4:30 @350 → 75 g/240 ml/6:30 @1050). Implemented as: a
+  `brew-target` change handler sets contact = `roundCycle(bestContact ×
+  cbrt(scale))` and re-arms the dose/bloom touched flags; `autoSuggestDoseBloom`
+  multiplies (best + corrections) × aim-ratio × `batchScale(best)`; and
+  `recipeCorrection(best, contactBase)` measures the contact correction against
+  the batch-EXPECTED contact, so a cleanly scaled brew carries zero correction.
+  Fully reversible (1050 → 350 restores exactly). Editing a past brew is
+  guarded (`editingBrewId`). Note SIG_KEYS includes brewTarget, so 1050/1750
+  cups form their own cohorts and never move the bean's (350-anchored) best.
+- **Dose max 99 → 999** (3-digit whole grams display fine — `trim` drops the
+  decimal); **Target presets 350/1050/1750**; **TDS and TDS Aim presets =
+  1.64/1.68/1.70/1.72/1.74** (brew TDS, brew aim, and the Tools `sens-tds`
+  editor all match; best-/def- clones share the arrays by reference).
+- **Technique tokens in Brew History**: a brew note starting with `*XX*` (≤8
+  chars, e.g. `*HF*` = high-fast bloom pour) surfaces `XX` at the end of the
+  recipe Δ column — small technique variants within one recipe stay visible
+  per cup. Display-only: never splits estimation cohorts or the sort. Because
+  the brew note prefills from `bean.brewNote` (carried cup to cup), the token
+  persists until edited — changing technique = edit the leading token.
+- **iOS double-tap zoom suppressed** on interactive elements (`button, input,
+  select, textarea, .field { touch-action: manipulation }`) — rapid taps on the
+  editor's −/+ stepper now step instead of magnifying.
+- **Screen-edge hairline fragments (bean form) — diagnosed + defused:** since
+  v11.1 the bean list paints past the .app padding (negative margins), so its
+  row dividers touched the screen-edge gutters; on iOS a list→form swap left
+  **stale composited divider slivers** at the edges (fragments at the list's
+  row pitch — visible in TFD's screenshot; not reproducible in desktop
+  Chrome). Fix: card dividers are now an **inset `::after`** (12px each side,
+  `border-bottom` kept transparent to preserve the 47px pitch math) — nothing
+  paints in the gutters anymore. If fragments persist on-device after v12,
+  the theory is wrong — re-diagnose with fresh eyes, don't iterate this fix.
+  sw.js CACHE v72.
+
+## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the
 cup** — every brew of the same recipe shares it by definition. Scale: **0 ignore ·
 1 test · 2 best** (`BREW_RATINGS`; FX presets 0/1/2; select default **1**, restored
