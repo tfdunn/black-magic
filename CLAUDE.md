@@ -330,7 +330,10 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   `border-bottom` kept transparent to preserve the 47px pitch math) — nothing
   paints in the gutters anymore. If fragments persist on-device after v12,
   the theory is wrong — re-diagnose with fresh eyes, don't iterate this fix.
-  sw.js CACHE v72.
+  sw.js CACHE v72. **v12.1:** Bloom max 400 → **999** — the editor clamps both
+  the stepper and type-a-value to `FX.max`, so a 5× batch bloom (485 ml)
+  couldn't be entered on the brew screen (the bean form let it through, which
+  is how TFD hacked around it). CACHE v73.
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the
