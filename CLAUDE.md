@@ -333,7 +333,21 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   sw.js CACHE v72. **v12.1:** Bloom max 400 → **999** — the editor clamps both
   the stepper and type-a-value to `FX.max`, so a 5× batch bloom (485 ml)
   couldn't be entered on the brew screen (the bean form let it through, which
-  is how TFD hacked around it). CACHE v73.
+  is how TFD hacked around it). CACHE v73. **v12.2 (Aug 16):** (1) **First
+  interval follows the settled "LBF+30" ritual** — 0–15s **"Fast Bloom+30"**
+  (num = bloom + `FAST_EXTRA` 30 ml: bloom + first 30 ml of pour 1 poured fast,
+  low, near-biased) → 15–20 **"Agitate"** (same num) → 20–30 **"Pour Xml slow"**
+  (num = bloom + pour 1, X = pour 1 − 30). Sub-beeps moved 10/20 → **15/20**.
+  Idle/countdown previews bloom+30. Background: Aug analysis of the backup
+  showed the fast-bloom technique's Time-Δ SD halved (7 → 3.5 s) once fixed at
+  +30 (20/30/40 ml tested; sensory pick), slow pours run ~+.015 TDS. (2) **Brew
+  History sorts cups within a recipe group by technique token, then newest**
+  (`byTechThenDate`; untokened cups last — groups without tokens look as
+  before). Chosen over a per-token summary line as lower overhead for a
+  temporary question. (3) **Notes footprint fix:** the coffee-bar pick
+  (`selectBean`) sized notes while the brew screen was hidden (base 2/4 lines)
+  vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
+  like `startBrewWith`. CACHE v74.
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the

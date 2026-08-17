@@ -1361,7 +1361,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v12.1 · cache v73</div>
+      <div class="tools-version" id="tools-version">v12.2 · cache v74</div>
     </div>
    </section>
 
@@ -2319,19 +2319,23 @@
     // The rail readout through a brew, matched to the real pour ritual. `num` = the
     // big cumulative weight to hit INCLUDING the bloom (v12: total water poured IN —
     // 80, 137, 189 … 430 — even though the scale is tared after the bloom). `msg` =
-    // the flexible caption. First interval (0–30s): 0–10 bloom ("Fast Bloom",
-    // num = Bloom), 10–20 1st pour ("Pour Xml"), 20–30 "Agitate". Each later
-    // interval: "Pour Δml" (the marginal add) for the first 20s, then the last 10s
-    // shows the POST-TARE cumulative — "109 in cup" — the scale reading to be at by
-    // the cycle's end (big number = input, small caption = output). Past contact →
-    // timer forever.
+    // the flexible caption. First interval (0–30s) follows the v12.2 "LBF+30"
+    // ritual: 0–15 "Fast Bloom+30" (num = Bloom + FAST_EXTRA — the bloom AND the
+    // first 30 ml of pour 1 go in fast, low, near-biased), 15–20 "Agitate" (same
+    // number), 20–30 "Pour Xml slow" (num = Bloom + Pour 1; X = the remainder of
+    // pour 1). Each later interval: "Pour Δml" (the marginal add) for the first
+    // 20s, then the last 10s shows the POST-TARE cumulative — "109 in cup" — the
+    // scale reading to be at by the cycle's end (big number = input, small caption
+    // = output). Past contact → timer forever.
+    const FAST_EXTRA = 30;   // ml of pour 1 poured fast with the bloom (TFD settled on 30 over 20/40)
     function currentStep(s){
       const n = POUR_TARGETS.length;
       const bloom = parseFloat(document.getElementById('bloom').value) || 0;
       if (n === 0)        return { num: bloom, msg: 'Ready' };
-      if (s < 10)         return { num: bloom, msg: 'Fast Bloom' };
-      if (s < 20)         return { num: bloom + POUR_TARGETS[0], msg: 'Pour ' + POUR_TARGETS[0] + 'ml' };
-      if (s < CYCLE_SECS) return { num: bloom + POUR_TARGETS[0], msg: 'Agitate' };
+      const fast = Math.min(FAST_EXTRA, POUR_TARGETS[0]);
+      if (s < 15)         return { num: bloom + fast, msg: 'Fast Bloom+' + fast };
+      if (s < 20)         return { num: bloom + fast, msg: 'Agitate' };
+      if (s < CYCLE_SECS) return { num: bloom + POUR_TARGETS[0], msg: 'Pour ' + (POUR_TARGETS[0] - fast) + 'ml slow' };
       const cyc = Math.floor(s / CYCLE_SECS);                 // 1, 2, …
       if (cyc >= n)       return { num: bloom + POUR_TARGETS[n - 1], msg: fmtTime(s) };   // past contact → timer
       const within = s - cyc * CYCLE_SECS;
@@ -2389,8 +2393,8 @@
           if (cyc > Math.floor(prev / CYCLE_SECS) && cyc <= POUR_TARGETS.length) {
             playPour();
           }
-          // Softer sub-cues at the 1st-pour (10s) + agitate (20s) marks — first interval only
-          [10, 20].forEach(mark => {
+          // Softer sub-cues at the agitate (15s) + slow-pour (20s) marks — first interval only
+          [15, 20].forEach(mark => {
             if (prev < mark && elapsed >= mark && elapsed < CYCLE_SECS) playSub();
           });
           // (Dial pips/hand + number + caption are derived from elapsed in render().)
@@ -2694,6 +2698,15 @@
           groups.get(s).push(r);
         });
         const newestFirst = a => a.sort((x, y) => String(y.savedAt).localeCompare(String(x.savedAt)));
+        // Within a recipe group: technique token first (v12.2 — same-technique cups
+        // sit together so their spread reads by eye; untokened cups last), then
+        // newest first. Groups with no tokens sort exactly as before.
+        const techOf = r => { const m = /^\s*\*([^*]{1,8})\*/.exec(r.brewNote || ''); return m ? m[1].trim() : ''; };
+        const byTechThenDate = a => a.sort((x, y) => {
+          const tx = techOf(x), ty = techOf(y);
+          if (tx !== ty) { if (!tx) return 1; if (!ty) return -1; return tx.localeCompare(ty, undefined, { numeric: true }); }
+          return String(y.savedAt).localeCompare(String(x.savedAt));
+        });
         const sigOrder = [...groups.keys()].sort((a, b) => {
           if (a === bestSig) return -1;
           if (b === bestSig) return 1;
@@ -2705,7 +2718,7 @@
           if (last && last.classList.contains('brew-line')) last.classList.add('tier-end'); };
         const pile = [];                   // ≤2-cup recipes merge into one group
         sigOrder.forEach(sig => {
-          const cups = newestFirst(groups.get(sig));
+          const cups = byTechThenDate(groups.get(sig));
           const isBest = sig === bestSig;
           if (!isBest && cups.length < 3) { pile.push(...cups); return; }
           // Summary: best recipe shows the bean's stored estimate (single source
@@ -3551,6 +3564,10 @@
       saveDraft();
       closeHistory();
       showScreen('brew');
+      growNotes();   // setBeanBar() sized the notes while the brew screen was still
+                     // hidden (0 slack → base 2/4 lines); re-measure now it's visible,
+                     // same as startBrewWith() — brew-from-history vs coffee-bar pick
+                     // used to disagree (v12.2).
     }
     // Two ways into the Bean tab, distinguished by beanPickMode:
     //  • 'attach' (coffee bar, top center) — tap a bean to swap the coffee WITHOUT touching
