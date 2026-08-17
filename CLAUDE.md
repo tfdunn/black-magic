@@ -334,7 +334,7 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   the stepper and type-a-value to `FX.max`, so a 5× batch bloom (485 ml)
   couldn't be entered on the brew screen (the bean form let it through, which
   is how TFD hacked around it). CACHE v73. **v12.2 (Aug 16):** (1) **First
-  interval follows the settled "LBF+30" ritual** — 0–15s **"Fast Bloom+30"**
+  interval follows the settled "LBF+30" ritual** — 0–15s **"Bloom+30ml fast"**
   (num = bloom + `FAST_EXTRA` 30 ml: bloom + first 30 ml of pour 1 poured fast,
   low, near-biased) → 15–20 **"Agitate"** (same num) → 20–30 **"Pour Xml slow"**
   (num = bloom + pour 1, X = pour 1 − 30). Sub-beeps moved 10/20 → **15/20**.
@@ -347,7 +347,7 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   temporary question. (3) **Notes footprint fix:** the coffee-bar pick
   (`selectBean`) sized notes while the brew screen was hidden (base 2/4 lines)
   vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
-  like `startBrewWith`. CACHE v74.
+  like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75.
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the

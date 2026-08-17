@@ -1361,7 +1361,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v12.2 · cache v74</div>
+      <div class="tools-version" id="tools-version">v12.3 · cache v75</div>
     </div>
    </section>
 
@@ -2320,7 +2320,7 @@
     // big cumulative weight to hit INCLUDING the bloom (v12: total water poured IN —
     // 80, 137, 189 … 430 — even though the scale is tared after the bloom). `msg` =
     // the flexible caption. First interval (0–30s) follows the v12.2 "LBF+30"
-    // ritual: 0–15 "Fast Bloom+30" (num = Bloom + FAST_EXTRA — the bloom AND the
+    // ritual: 0–15 "Bloom+30ml fast" (num = Bloom + FAST_EXTRA — the bloom AND the
     // first 30 ml of pour 1 go in fast, low, near-biased), 15–20 "Agitate" (same
     // number), 20–30 "Pour Xml slow" (num = Bloom + Pour 1; X = the remainder of
     // pour 1). Each later interval: "Pour Δml" (the marginal add) for the first
@@ -2333,7 +2333,7 @@
       const bloom = parseFloat(document.getElementById('bloom').value) || 0;
       if (n === 0)        return { num: bloom, msg: 'Ready' };
       const fast = Math.min(FAST_EXTRA, POUR_TARGETS[0]);
-      if (s < 15)         return { num: bloom + fast, msg: 'Fast Bloom+' + fast };
+      if (s < 15)         return { num: bloom + fast, msg: 'Bloom+' + fast + 'ml fast' };
       if (s < 20)         return { num: bloom + fast, msg: 'Agitate' };
       if (s < CYCLE_SECS) return { num: bloom + POUR_TARGETS[0], msg: 'Pour ' + (POUR_TARGETS[0] - fast) + 'ml slow' };
       const cyc = Math.floor(s / CYCLE_SECS);                 // 1, 2, …
@@ -2699,14 +2699,24 @@
         });
         const newestFirst = a => a.sort((x, y) => String(y.savedAt).localeCompare(String(x.savedAt)));
         // Within a recipe group: technique token first (v12.2 — same-technique cups
-        // sit together so their spread reads by eye; untokened cups last), then
-        // newest first. Groups with no tokens sort exactly as before.
+        // sit together so their spread reads by eye), tokens ordered by CUP COUNT
+        // desc (the most-brewed variant is the one of interest; ties → newest cup),
+        // untokened cups last; then newest first. Groups with no tokens sort as before.
         const techOf = r => { const m = /^\s*\*([^*]{1,8})\*/.exec(r.brewNote || ''); return m ? m[1].trim() : ''; };
-        const byTechThenDate = a => a.sort((x, y) => {
-          const tx = techOf(x), ty = techOf(y);
-          if (tx !== ty) { if (!tx) return 1; if (!ty) return -1; return tx.localeCompare(ty, undefined, { numeric: true }); }
-          return String(y.savedAt).localeCompare(String(x.savedAt));
-        });
+        const byTechThenDate = a => {
+          const cnt = new Map(), latest = new Map();
+          a.forEach(r => { const t = techOf(r); if (!t) return;
+            cnt.set(t, (cnt.get(t) || 0) + 1);
+            if (!latest.has(t) || String(r.savedAt) > latest.get(t)) latest.set(t, String(r.savedAt)); });
+          return a.sort((x, y) => {
+            const tx = techOf(x), ty = techOf(y);
+            if (tx !== ty) {
+              if (!tx) return 1; if (!ty) return -1;
+              return (cnt.get(ty) - cnt.get(tx)) || latest.get(ty).localeCompare(latest.get(tx)) || tx.localeCompare(ty);
+            }
+            return String(y.savedAt).localeCompare(String(x.savedAt));
+          });
+        };
         const sigOrder = [...groups.keys()].sort((a, b) => {
           if (a === bestSig) return -1;
           if (b === bestSig) return 1;
