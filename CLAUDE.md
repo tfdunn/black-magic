@@ -41,6 +41,36 @@ from common practice. Several design choices look wrong without this context —
   most common). Marginal pours shrink (57, 52, 46, 41 … ml) — the dial shows these as
   "**add N ml**" under each cumulative target.
 
+- **Pour technique (Aug 2026 — TFD's account; the v12.2 first-interval ritual encodes
+  it).** Historically he poured every phase slowly: bloom over ~30s, agitate/pause 30s,
+  1st pour at the 60s mark. He found **more fruit/complexity/balance from pushing more
+  of the output earlier** — bloom poured as fast as possible, then agitate, then the
+  rest of pour 1 slowly, all inside the first 30s (what used to take 90s now takes 60,
+  and far more water lands in the first 15s). Average taste improved; consistency at
+  first got worse, traced to *how* the fast pour lands:
+  - **Low + fast** → lateral thrust "scalds" the far side of the bed; the bald spot
+    doesn't self-repair (fines clog it → slower brew).
+  - **High/vertical** → water lands straight but the flow is harder to control and
+    more forceful (numerically the most erratic variant: token `HCF`).
+  - **Settled method = low, fast, biased to the NEAR side of the dripper** to cancel
+    the lateral thrust → "perfect bed" every time (token `LBF`).
+  - Remaining variable = **how much is poured fast beyond the bloom** ("extra") before
+    agitating. Tested 20/30/40 ml → **30 is the sensory pick** (`LBF+30`). Extra
+    matters more than first assumed: it moves **contact time** (~5 s faster per 10 ml,
+    monotone) and qualitative taste, but **not measurable TDS** (flat within .01 at
+    n≈6; a higher-extra→lower-TDS hunch is unresolved). The early `*LBF*` cups
+    (8/1–8/13) had an unrecorded, careless extra — **keep them as their own block, do
+    not retag them as +30**. Slow pours (`LCS`) run ~+.015 TDS = "slower pour =
+    stronger EY but lighter cup"; fast pours lose a little TDS but gain acidity/
+    complexity.
+  - **Evidence (Aug 16 backup, 208°F standard cups):** Time-Δ SD 7.3 s pre-July →
+    3.5 s under fixed LBF+30 (12 cups); TDS−aim SD .009 (below the assumed .015
+    floor). The noisiest recent week was the deliberate technique-switching one.
+    Side findings: 200°F cohorts are 2–3× noisier in Time Δ than 208°F in every era;
+    Linarco's bag-age bloom drift looked suppressed under LBF+30 (+2 ml observed vs
+    +6–8 predicted — one bean, opinion). Cleaner future test: alternate two variants
+    AM/PM in blocks and read paired same-day diffs.
+
 ## v2 (June 2026) — what changed since the sections below were written
 The app went through a refinement pass (originally prototyped as a parallel "Claude
 Magic" fork, then promoted to be *the* app; old v1 is at git tag `v1-final`). The
