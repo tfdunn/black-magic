@@ -377,7 +377,20 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   temporary question. (3) **Notes footprint fix:** the coffee-bar pick
   (`selectBean`) sized notes while the brew screen was hidden (base 2/4 lines)
   vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
-  like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75.
+  like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75. **v12.4 (Aug 18):** first-interval phases back to **equal 10s thirds** — 0–10 Bloom+30 fast · 10–20 Agitate · 20–30 Pour X slow; sub-beeps **10/20** (the v12.2 15/20 split is reverted). CACHE v76.
+
+## v13 (planned, Aug 2026) — POUR as three recipe variables (extra · speed · decay)
+Design agreed with TFD 8/18; not built yet. Spec: three typed fields (`extra` ml,
+`speed` f/m/s = kettle flow rate ~10/6/3 ml·s⁻¹ — a caption verb, NOT a timing
+change; `decay` % unchanged) rendered as ONE brew-grid cell labelled **POUR**
+showing `30f90`; tapping opens a 3-row editor. All three join SIG_KEYS (missing
+on old brews = the Tools default, tdsAim-style, so no re-cohorting; optional
+backfill `*LBF+30*`→30/f, `*LCS*`→s, leave `*LBF*` alone). Deviation tokens
+per-part (`X40`, `Ps`, `P85`). Extra scales with batch (× scale, clamp ≤ pour 1).
+`FAST_EXTRA` const → recipe-driven; captions use bloom+extra / pour1−extra and
+the speed verb. CSV gains `Pour_Extra`/`Pour_Speed` (+ `Best_*`), inert until the
+macro maps them. Candidate: an "extra" sensitivity row in Tools (~−5 s contact
+per +10 ml measured).
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the

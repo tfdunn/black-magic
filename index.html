@@ -1361,7 +1361,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v12.3 · cache v75</div>
+      <div class="tools-version" id="tools-version">v12.4 · cache v76</div>
     </div>
    </section>
 
@@ -2319,11 +2319,11 @@
     // The rail readout through a brew, matched to the real pour ritual. `num` = the
     // big cumulative weight to hit INCLUDING the bloom (v12: total water poured IN —
     // 80, 137, 189 … 430 — even though the scale is tared after the bloom). `msg` =
-    // the flexible caption. First interval (0–30s) follows the v12.2 "LBF+30"
-    // ritual: 0–15 "Bloom+30ml fast" (num = Bloom + FAST_EXTRA — the bloom AND the
-    // first 30 ml of pour 1 go in fast, low, near-biased), 15–20 "Agitate" (same
-    // number), 20–30 "Pour Xml slow" (num = Bloom + Pour 1; X = the remainder of
-    // pour 1). Each later interval: "Pour Δml" (the marginal add) for the first
+    // the flexible caption. First interval (0–30s) follows the "LBF+30" ritual in
+    // three equal 10s phases (v12.4): 0–10 "Bloom+30ml fast" (num = Bloom +
+    // FAST_EXTRA — the bloom AND the first 30 ml of pour 1 go in fast, low,
+    // near-biased), 10–20 "Agitate" (same number), 20–30 "Pour Xml slow" (num =
+    // Bloom + Pour 1; X = the remainder of pour 1). Each later interval: "Pour Δml" (the marginal add) for the first
     // 20s, then the last 10s shows the POST-TARE cumulative — "109 in cup" — the
     // scale reading to be at by the cycle's end (big number = input, small caption
     // = output). Past contact → timer forever.
@@ -2333,7 +2333,7 @@
       const bloom = parseFloat(document.getElementById('bloom').value) || 0;
       if (n === 0)        return { num: bloom, msg: 'Ready' };
       const fast = Math.min(FAST_EXTRA, POUR_TARGETS[0]);
-      if (s < 15)         return { num: bloom + fast, msg: 'Bloom+' + fast + 'ml fast' };
+      if (s < 10)         return { num: bloom + fast, msg: 'Bloom+' + fast + 'ml fast' };
       if (s < 20)         return { num: bloom + fast, msg: 'Agitate' };
       if (s < CYCLE_SECS) return { num: bloom + POUR_TARGETS[0], msg: 'Pour ' + (POUR_TARGETS[0] - fast) + 'ml slow' };
       const cyc = Math.floor(s / CYCLE_SECS);                 // 1, 2, …
@@ -2393,8 +2393,8 @@
           if (cyc > Math.floor(prev / CYCLE_SECS) && cyc <= POUR_TARGETS.length) {
             playPour();
           }
-          // Softer sub-cues at the agitate (15s) + slow-pour (20s) marks — first interval only
-          [15, 20].forEach(mark => {
+          // Softer sub-cues at the agitate (10s) + slow-pour (20s) marks — first interval only
+          [10, 20].forEach(mark => {
             if (prev < mark && elapsed >= mark && elapsed < CYCLE_SECS) playSub();
           });
           // (Dial pips/hand + number + caption are derived from elapsed in render().)
