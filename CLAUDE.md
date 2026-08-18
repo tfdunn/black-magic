@@ -379,18 +379,50 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
   like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75. **v12.4 (Aug 18):** first-interval phases back to **equal 10s thirds** — 0–10 Bloom+30 fast · 10–20 Agitate · 20–30 Pour X slow; sub-beeps **10/20** (the v12.2 15/20 split is reverted). CACHE v76.
 
-## v13 (planned, Aug 2026) — POUR as three recipe variables (extra · speed · decay)
-Design agreed with TFD 8/18; not built yet. Spec: three typed fields (`extra` ml,
-`speed` f/m/s = kettle flow rate ~10/6/3 ml·s⁻¹ — a caption verb, NOT a timing
-change; `decay` % unchanged) rendered as ONE brew-grid cell labelled **POUR**
-showing `30f90`; tapping opens a 3-row editor. All three join SIG_KEYS (missing
-on old brews = the Tools default, tdsAim-style, so no re-cohorting; optional
-backfill `*LBF+30*`→30/f, `*LCS*`→s, leave `*LBF*` alone). Deviation tokens
-per-part (`X40`, `Ps`, `P85`). Extra scales with batch (× scale, clamp ≤ pour 1).
-`FAST_EXTRA` const → recipe-driven; captions use bloom+extra / pour1−extra and
-the speed verb. CSV gains `Pour_Extra`/`Pour_Speed` (+ `Best_*`), inert until the
-macro maps them. Candidate: an "extra" sensitivity row in Tools (~−5 s contact
-per +10 ml measured).
+## v13 (Aug 18 2026) — POUR = three recipe variables (extra · speed · decay) (latest)
+The single "Pour Δ" knob became a **composite POUR cell reading `30f90`** = three
+typed fields: **`extra`** (ml of pour 1 poured fast WITH the bloom; hidden input
+`#extra`, default 30, presets 0/20/30/40, step 5), **`speed`** (kettle flow rate
+of that pour: `f`/`m`/`s` ≈ 10/6/3 ml·s⁻¹ — a caption VERB, not a timing change;
+`#speed`, string store, presets f/m/s, words fast/med/slow — TFD expects to use
+`s` rarely), and **`decay`** (unchanged id/CSV). Storage stays typed; only the
+DISPLAY is compressed — no string parsing anywhere.
+- **Composite field mechanics:** `FX.pour = {type:'pour', parts:[…]}` (clones
+  `best-pour`/`def-pour` with their own parts); no `#pour` store. `PART_OF` maps
+  each part id → its composite; `renderField(part)` repaints the composite; blank
+  parts print `–` (an edited pre-v13 record shows `––90`). The shared editor
+  gained a **tab row** (`#ed-tabs`, EXTRA · SPEED · DECAY, amber = selected):
+  tapping POUR opens the first part; switching tabs `edApply()`s the current part
+  (writes store + fires change) then re-seeds; Done commits + closes. Title reads
+  "Pour" while tabbing. String choices: `FX.str` → `edStep` walks the presets,
+  chips assign the string. `valDiff(a,b)` = numeric compare when both parse, else
+  string — used by highlights and `compactDeltas`. Highlights aggregate per
+  button (`flag[PART_OF[f]||f]`), so any deviating part lights the POUR cell.
+- **Cohorts:** `extra`,`speed` joined `SIG_KEYS` (and RECIPE_FIELDS/BEST_KEYS
+  `bestExtra`/`bestSpeed`/HILITE/DRAFT/BEST_GRID/DEF_KEYS/DEFAULT_RECIPE). Missing
+  on old brews/beans = the Tools default (tdsAim rule) → nothing re-cohorts on
+  upgrade. **One-time migration `blackmagic.mig.pour13`** (runs in the launch
+  sequence, just before `loadDraft()` — it must sit AFTER `let currentBean`,
+  which is declared far below the other migrations; the first cut threw a TDZ
+  error inside its try, silently leaving the flag unset): note tokens `*LBF+NN*`
+  → extra NN / speed f; `*LCS*` → speed s; `*LBF*`/`*HCF*` untouched (extra
+  unrecorded). Beans whose cups moved get `renormalizeRatings` +
+  `recomputeBeanEstimate` (Aug 16 data: the +40/+20/LCS cups leave Linarco's
+  best group and now read ★1 with tokens `X40` / `X20` / `S`).
+- **Deviation tokens:** `X40` (extra), single capital `F`/`M`/`S` (speed), `P85`
+  (decay) — order G T contact A X speed P V aim.
+- **Batch scaling:** the `brew-target` handler also sets `extra = round(best.extra
+  × scale)` (30 → 90 at 1050, reversible). Speed untouched.
+- **Dial:** `FAST_EXTRA` const gone — `currentStep` reads `#extra`/`#speed`:
+  0–10 "Bloom+{extra}ml {verb}" (or "Bloom {verb}" at extra 0), 10–20 Agitate,
+  20–30 "Pour {pour1−extra}ml slow" (or "Wait" if extra ≥ pour 1). Idle previews
+  bloom + extra. `extra`/`speed` changes recalc + reset like decay.
+- **CSV:** brews `Pour_Extra`,`Pour_Speed` after `Pour_Decay`; beans
+  `Best_Pour_Extra`,`Best_Pour_Speed` after `Best_Pour_Decay` — blank pre-v13,
+  inert in Excel until the macro maps them. Backup JSON carries them implicitly.
+- Not done (candidate): an "extra" sensitivity row in Tools (~−5 s contact per
+  +10 ml measured) so a +40 test auto-corrects its bloom suggestion.
+  sw.js CACHE v77; stamp "v13 · cache v77".
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the
@@ -1012,7 +1044,7 @@ works for history.
 | Contact | 30s | 4:00 / 4:30 / 5:00 / 6:30 (210/240/270/300/390) | m:ss |
 | Water | 1 | 196 / 200 / 204 / 208 / 212 | "°F" |
 | Bloom | 2 | 80 / 100 / 120 / 300 | "ml" |
-| Pour ↘ (id `decay`) | 1 | 85 / 90 / 95 / 100 | "%" — per-pour taper; see v2 block |
+| Pour (composite `pour` = `extra` · `speed` · `decay`) | 5 / — / 1 | 0/20/30/40 · f/m/s · 85/90/95/100 | shows `30f90`; tabbed editor — see v13 block |
 | Target | 10 | 350 / 1050 | "ml" |
 | Time +/− | 1 | −25 / −5 / 5 / 25 | signed; auto-set by stop |
 | TDS | 0.01 | 1.70–1.74 | 2 dp |
