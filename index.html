@@ -249,6 +249,8 @@
       font-size: 50px; font-weight: 700; color: var(--ink);
       line-height: 0.9; letter-spacing: -2px; font-variant-numeric: tabular-nums;
     }
+    /* Idle preview "82+30": the fast extra rides small after the bloom */
+    .pour-number .plus { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; color: var(--secondary); margin-left: 2px; }
     /* Big number BLOOMS in on change (soft fade + gentle scale, no hard pop) — masks
        the iOS HTMLAudio start latency so the beep reads as synced. */
     @keyframes count-pop { 0% { opacity: 0.2; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
@@ -398,7 +400,7 @@
     @starting-style { .ed-bg.open .ed-sheet { transform: translateY(100%); } }
     .ed-sheet h3 { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
       color: var(--secondary); text-align: center; margin-bottom: 16px; }
-    /* Composite-field tabs (v13 POUR = extra · speed · decay): one shared sheet,
+    /* Composite-field tabs (v13.1 BLOOM+X = bloom · extra): one shared sheet,
        the tab row picks which part the stepper edits; switching tabs commits. */
     .ed-tabs { display: none; justify-content: center; gap: 22px; margin: -6px 0 14px; }
     .ed-tabs button { background: none; border: none; font-family: inherit; font-size: 12px; font-weight: 600;
@@ -1070,13 +1072,12 @@
       <div class="stat-cell"><span class="label">Water</span>
         <button type="button" class="field" data-f="water"></button>
         <input type="hidden" id="water" value="208"></div>
-      <div class="stat-cell"><span class="label">Bloom</span>
-        <button type="button" class="field" data-f="bloom"></button>
-        <input type="hidden" id="bloom" value="72"></div>
-      <div class="stat-cell"><span class="label">Pour</span>
-        <button type="button" class="field" data-f="pour"></button>
-        <input type="hidden" id="extra" value="30">
-        <input type="hidden" id="speed" value="f">
+      <div class="stat-cell"><span class="label">Bloom+X</span>
+        <button type="button" class="field" data-f="bloomx"></button>
+        <input type="hidden" id="bloom" value="72">
+        <input type="hidden" id="extra" value="30"></div>
+      <div class="stat-cell"><span class="label">Pour Δ</span>
+        <button type="button" class="field" data-f="decay"></button>
         <input type="hidden" id="decay" value="90"></div>
       <div class="stat-cell"><span class="label">Target</span>
         <button type="button" class="field" data-f="brew-target"></button>
@@ -1265,13 +1266,12 @@
       <div class="stat-cell"><span class="label">Water</span>
         <button type="button" class="field" data-f="best-water"></button>
         <input type="hidden" id="best-water"></div>
-      <div class="stat-cell"><span class="label">Bloom</span>
-        <button type="button" class="field" data-f="best-bloom"></button>
-        <input type="hidden" id="best-bloom"></div>
-      <div class="stat-cell"><span class="label">Pour</span>
-        <button type="button" class="field" data-f="best-pour"></button>
-        <input type="hidden" id="best-extra">
-        <input type="hidden" id="best-speed">
+      <div class="stat-cell"><span class="label">Bloom+X</span>
+        <button type="button" class="field" data-f="best-bloomx"></button>
+        <input type="hidden" id="best-bloom">
+        <input type="hidden" id="best-extra"></div>
+      <div class="stat-cell"><span class="label">Pour Δ</span>
+        <button type="button" class="field" data-f="best-decay"></button>
         <input type="hidden" id="best-decay"></div>
       <div class="stat-cell"><span class="label">Target</span>
         <button type="button" class="field" data-f="best-target"></button>
@@ -1351,13 +1351,12 @@
         <div class="stat-cell"><span class="label">Water</span>
           <button type="button" class="field" data-f="def-water"></button>
           <input type="hidden" id="def-water"></div>
-        <div class="stat-cell"><span class="label">Bloom</span>
-          <button type="button" class="field" data-f="def-bloom"></button>
-          <input type="hidden" id="def-bloom"></div>
-        <div class="stat-cell"><span class="label">Pour</span>
-          <button type="button" class="field" data-f="def-pour"></button>
-          <input type="hidden" id="def-extra">
-          <input type="hidden" id="def-speed">
+        <div class="stat-cell"><span class="label">Bloom+X</span>
+          <button type="button" class="field" data-f="def-bloomx"></button>
+          <input type="hidden" id="def-bloom">
+          <input type="hidden" id="def-extra"></div>
+        <div class="stat-cell"><span class="label">Pour Δ</span>
+          <button type="button" class="field" data-f="def-decay"></button>
           <input type="hidden" id="def-decay"></div>
         <div class="stat-cell"><span class="label">Target</span>
           <button type="button" class="field" data-f="def-target"></button>
@@ -1374,7 +1373,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v13 · cache v77</div>
+      <div class="tools-version" id="tools-version">v13.1 · cache v78</div>
     </div>
    </section>
 
@@ -1495,7 +1494,6 @@
     // from all estimation. "Best" membership is derived by signature match, so a
     // promotion re-labels every cup of that recipe with zero rewriting.
     const BREW_RATINGS  = { '0':'ignore','1':'test','2':'best' };
-    const SPEED_WORDS   = { 'f':'fast','m':'med','s':'slow' };
     const FX = {
       'dose':        {label:'Dose',  step:0.1, dec:1, trim:1, min:0,  max:999, unit:'g',  presets:[23,24,25,72], type:'num'},
       'grind':       {label:'Grind', step:0.5, dec:1, trim:1, min:0,  max:40,  unit:'#',  presets:[7,8,9,10],    type:'num'},
@@ -1503,15 +1501,14 @@
       'contact':     {label:'Contact', step:30, min:60, max:600, presets:[210,240,270,300,390], type:'time'},
       'water':       {label:'Water', step:1, min:150, max:212, unit:'°F', presets:[196,200,204,208,212], type:'num'},
       'bloom':       {label:'Bloom', step:2, min:0, max:999, unit:'ml', presets:[80,100,120,300], type:'num'},
-      // v13 POUR = three variables shown as ONE cell "30f90": extra (ml of pour 1
-      // poured fast WITH the bloom), speed (kettle flow rate of that pour — f ≈
-      // 10 ml/s, m ≈ 6, s ≈ 3; a caption verb, not a timing change), decay (%).
-      // The 'pour' entry is a composite: no store of its own, its button renders
-      // from the three part stores and its editor tabs between them.
+      // v13.1 BLOOM+X = one cell "82+30" over two stores: bloom (bean characteristic,
+      // as ever) and extra (ml of pour 1 poured fast WITH the bloom — a RECIPE
+      // choice, in the signature). The 'bloomx' entry is a composite: no store of
+      // its own; its button renders from the two part stores and its editor tabs
+      // between them.
       'extra':       {label:'Extra', step:5, min:0, max:999, unit:'ml', presets:[0,20,30,40], type:'num'},
-      'speed':       {label:'Speed', str:1, presets:['f','m','s'], type:'choice', words:SPEED_WORDS},
-      'decay':       {label:'Decay', step:1, min:0, max:100, unit:'%', presets:[85,90,95,100], type:'num'},
-      'pour':        {label:'Pour', type:'pour', parts:['extra','speed','decay']},
+      'bloomx':      {label:'Bloom+X', type:'comp', parts:['bloom','extra']},
+      'decay':       {label:'Pour Δ', step:1, min:0, max:100, unit:'%', presets:[85,90,95,100], type:'num'},
       'brew-target': {label:'Target', step:10, min:0, max:9999, unit:'ml', presets:[350,1050,1750], type:'num'},
       'time-val':    {label:'Time Δ', step:1, min:-999, max:999, signed:1, presets:[-25,-5,5,25], type:'num'},
       'tds':         {label:'TDS', step:0.01, dec:2, min:0, max:9.99, presets:[1.64,1.68,1.70,1.72,1.74], type:'num'},
@@ -1524,20 +1521,20 @@
     // The bean's editable "best recipe" reuses the same input editors, keyed best-*.
     const RECIPE_MAP = [['dose','best-dose'],['grind','best-grind'],['agitate','best-agitate'],
       ['contact','best-contact'],['water','best-water'],['bloom','best-bloom'],
-      ['extra','best-extra'],['speed','best-speed'],['decay','best-decay'],['pour','best-pour'],
+      ['extra','best-extra'],['bloomx','best-bloomx'],['decay','best-decay'],
       ['brew-target','best-target'],['tds-aim','best-tds-aim']];
     RECIPE_MAP.forEach(([base, bk]) => FX[bk] = Object.assign({}, FX[base]));
-    FX['best-pour'].parts = ['best-extra','best-speed','best-decay'];
+    FX['best-bloomx'].parts = ['best-bloom','best-extra'];
     FX['best-tds-aim'].label = 'TDS Aim';   // bean form = the stabilized aim, no star
     FX['bf-rating'] = Object.assign({}, FX['bean-rating']);   // Bean★ editor on the bean form
     FX['bean-bagcount'] = {label:'# Bags', step:1, min:1, max:6, presets:[1,2,3,4,5,6], type:'num'};
     // The Tools "default recipe" reuses the same 8 input editors, keyed def-*.
     const DEF_MAP = [['dose','def-dose'],['grind','def-grind'],['agitate','def-agitate'],
       ['contact','def-contact'],['water','def-water'],['bloom','def-bloom'],
-      ['extra','def-extra'],['speed','def-speed'],['decay','def-decay'],['pour','def-pour'],
+      ['extra','def-extra'],['bloomx','def-bloomx'],['decay','def-decay'],
       ['brew-target','def-target']];
     DEF_MAP.forEach(([base, dk]) => FX[dk] = Object.assign({}, FX[base]));
-    FX['def-pour'].parts = ['def-extra','def-speed','def-decay'];
+    FX['def-bloomx'].parts = ['def-bloom','def-extra'];
     // part store id → its composite button key (renderField re-paints the composite)
     const PART_OF = {};
     Object.entries(FX).forEach(([k, c]) => (c.parts || []).forEach(pk => PART_OF[pk] = k));
@@ -1545,11 +1542,11 @@
     // Dose/bloom = population priors: across ~200 past beans, mean dose for TDS 1.72
     // ≈ 23.8 g and mean bloom for 4:30 contact ≈ 90 ml (true values range 21–25 g /
     // 60–130 ml — the 1★ first brew is expected to miss; Loop 1 converges from there).
-    const DEFAULT_RECIPE = { dose:'23.8', grind:'8', agitate:'1', contact:'270', water:'208', bloom:'90', extra:'30', speed:'f', decay:'90', brewTarget:'350' };
+    const DEFAULT_RECIPE = { dose:'23.8', grind:'8', agitate:'1', contact:'270', water:'208', bloom:'90', extra:'30', decay:'90', brewTarget:'350' };
 
     // ── Editable default recipe (Tools) — seeds every new bean; evolves over time ──
     const DEF_KEYS = { 'def-dose':'dose','def-grind':'grind','def-agitate':'agitate','def-contact':'contact',
-      'def-water':'water','def-bloom':'bloom','def-extra':'extra','def-speed':'speed','def-decay':'decay','def-target':'brewTarget' };
+      'def-water':'water','def-bloom':'bloom','def-extra':'extra','def-decay':'decay','def-target':'brewTarget' };
     const DEFAULT_RECIPE_KEY = 'blackmagic.defaultRecipe';
     function getDefaultRecipe(){
       let s; try { s = JSON.parse(localStorage.getItem(DEFAULT_RECIPE_KEY)); } catch (e) {}
@@ -1582,9 +1579,9 @@
       if (PART_OF[key]) renderField(PART_OF[key]);          // a part changed → repaint its composite
       const btn = document.querySelector('.field[data-f="'+key+'"]');
       if (!btn) return;
-      if (c.type === 'pour') {                               // "30f90" — blank parts read –
-        const txt = c.parts.map(pk => { const v = document.getElementById(pk).value; return (v === '' || v == null) ? '–' : v; }).join('');
-        btn.innerHTML = '<span class="fnum">' + txt + '</span>';
+      if (c.type === 'comp') {                               // "82+30" — bloom big, extra small; blank reads –
+        const [b, x] = c.parts.map(pk => { const v = document.getElementById(pk).value; return (v === '' || v == null) ? '–' : v; });
+        btn.innerHTML = '<span class="fnum">' + b + '</span><span class="fu">+' + x + '</span>';
         return;
       }
       const el = document.getElementById(key);
@@ -1825,20 +1822,19 @@
     // Weights decay with CALENDAR age (bags age while they sit): halve every
     // 14 days, referenced to the newest cohort brew. Recomputed after every brew
     // save, edit, and delete, and after a bean-form recipe change (re-key).
-    const RECIPE_FIELDS = ['dose','grind','agitate','contact','water','bloom','extra','speed','decay','brew-target','tds-aim'];
+    const RECIPE_FIELDS = ['dose','grind','agitate','contact','water','bloom','extra','decay','brew-target','tds-aim'];
     const BEST_KEYS = { dose:'bestDose', grind:'bestGrind', agitate:'bestAgitate', contact:'bestContact',
-      water:'bestWater', bloom:'bestBloom', extra:'bestExtra', speed:'bestSpeed', decay:'bestDecay',
+      water:'bestWater', bloom:'bestBloom', extra:'bestExtra', decay:'bestDecay',
       'brew-target':'bestTarget', 'tds-aim':'tdsAim' };
     // field id → recipe-object key (two ids don't match their camelCase keys)
     const recKey = f => f === 'brew-target' ? 'brewTarget' : f === 'tds-aim' ? 'tdsAim' : f;
-    const SIG_KEYS = ['grind','water','contact','agitate','extra','speed','decay','brewTarget','tdsAim'];
+    const SIG_KEYS = ['grind','water','contact','agitate','extra','decay','brewTarget','tdsAim'];
     const recipeSig = r => {
       const def = getDefaultRecipe();
       return SIG_KEYS.map(k => {
-        // v13 pour parts: pre-v13 brews carry no extra/speed — treat missing as the
-        // Tools default (same rule as tdsAim) so nothing re-cohorts on upgrade.
-        if (k === 'speed') return (r.speed == null || r.speed === '') ? String(def.speed) : String(r.speed);
         let v = parseFloat(r[k]);
+        // v13: pre-v13 brews carry no extra — treat missing as the Tools default
+        // (same rule as tdsAim) so nothing re-cohorts on upgrade.
         if (isNaN(v) && k === 'extra')  v = parseFloat(def.extra);
         // Pre-v10.1 brews carry no tdsAim — treat missing as the Tools TDS target so
         // they stay in the same cohort as new brews at the standard strength.
@@ -1950,7 +1946,7 @@
     // sensitivity correction is the app's own default, so it stays quiet grey even
     // though it's off the bean's best; the flavor knob that caused it carries the
     // amber. The other 7 knobs flag whenever off the baseline.
-    const HILITE_FIELDS = ['dose','grind','water','contact','agitate','bloom','extra','speed','decay','brew-target','tds-aim'];
+    const HILITE_FIELDS = ['dose','grind','water','contact','agitate','bloom','extra','decay','brew-target','tds-aim'];
     function recipeBaseline(){
       const b = (currentBean && currentBean.id) ? liveBean(currentBean.id) : null;
       return b ? beanToRecipe(b) : getDefaultRecipe();   // bean's best recipe, else Tools default
@@ -1963,7 +1959,7 @@
         const cur = document.getElementById(f).value, bv = base[k];
         const differs = valDiff(cur, bv);
         const manual = f === 'dose' ? doseTouched : f === 'bloom' ? bloomTouched : true;
-        const bk = PART_OF[f] || f;                      // pour parts light the POUR cell
+        const bk = PART_OF[f] || f;                      // bloom/extra light the BLOOM+X cell
         flag[bk] = flag[bk] || (differs && manual);
       });
       Object.entries(flag).forEach(([bk, on]) => {
@@ -1971,7 +1967,7 @@
         if (btn) btn.classList.toggle('diff', on);
       });
     }
-    ['dose','grind','agitate','contact','water','bloom','extra','speed','decay','brew-target']
+    ['dose','grind','agitate','contact','water','bloom','extra','decay','brew-target']
       .forEach(f => document.getElementById(f).addEventListener('change', updateRecipeHighlights));
 
     // ── Loop 2: dose & bloom auto-suggest on flavor-variable edits ────────────
@@ -1986,7 +1982,7 @@
     // Re-run the highlight pass AFTER setting the flag — the generic highlight
     // listener above fires first (registration order), before the flag is set.
     document.getElementById('dose').addEventListener('change', () => { doseTouched = true; updateRecipeHighlights(); });
-    document.getElementById('bloom').addEventListener('change', () => { bloomTouched = true; updateRecipeHighlights(); });
+    document.getElementById('bloom').addEventListener('change', () => { bloomTouched = true; updateRecipeHighlights(); if (!running && !inCountdown) render(elapsed); });
     function autoSuggestDoseBloom(){
       if (editingBrewId) return;                       // fixing a past record — leave it be
       if (!(currentBean && currentBean.id)) return;    // no bean → no best to anchor on
@@ -2065,7 +2061,7 @@
     // characteristics, so differing from the default is expected, not a signal.
     // TDS aim (verdict block) follows the same rule vs the Tools target.
     const BEST_GRID_FIELDS = ['best-dose','best-grind','best-agitate','best-contact',
-      'best-water','best-bloom','best-extra','best-speed','best-decay','best-target'];
+      'best-water','best-bloom','best-extra','best-decay','best-target'];
     function updateBestHighlights(){
       const def = getDefaultRecipe();
       const flag = {};
@@ -2108,11 +2104,6 @@
     }
     function edStep(dir){
       const c = FX[edKey];
-      if (c.str) {                                   // string choice (speed f/m/s): walk the presets
-        const i = c.presets.indexOf(edVal);
-        const ni = Math.min(c.presets.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir));
-        edVal = c.presets[ni]; edShow(); return;
-      }
       const base = (edVal === '' || edVal == null) ? (c.presets[0] != null ? +c.presets[0] : c.min) : +edVal;
       let nv = +(base + dir*c.step).toFixed(2);
       edVal = Math.min(c.max, Math.max(c.min, nv));
@@ -2120,10 +2111,10 @@
     }
     function openEditor(key, inGroup){
       const c0 = FX[key];
-      if (c0.type === 'pour') { edGroup = c0.parts; return openEditor(c0.parts[0], true); }
+      if (c0.type === 'comp') { edGroup = c0.parts; return openEditor(c0.parts[0], true); }
       if (!inGroup) edGroup = null;
       edKey = key; const c = FX[key]; const raw = document.getElementById(key).value;
-      edVal = (raw === '' || raw == null) ? '' : (c.str ? raw : +raw);
+      edVal = (raw === '' || raw == null) ? '' : +raw;
       document.getElementById('ed-title').textContent = edGroup ? FX[PART_OF[key]].label : c.label;
       // Composite tabs: switching commits the current part (writes its store +
       // fires change) and re-seeds the sheet on the next part; Done commits + closes.
@@ -2137,7 +2128,7 @@
         if (c.type === 'choice') { const w = c.words[p]; b.innerHTML = p + (w?'<span class="cw">'+w+'</span>':''); }
         else if (c.type === 'time') b.textContent = fmtMS(p);
         else b.textContent = fmtNum(c, p);
-        b.onclick = () => { edVal = c.str ? p : +p; edShow(); };
+        b.onclick = () => { edVal = +p; edShow(); };
         ch.append(b);
       });
       document.getElementById('ed-type').style.display = c.type === 'num' ? 'block' : 'none';
@@ -2169,7 +2160,7 @@
 
     // ── Draft autosave: preserve an unsaved brew across close/reopen ──
     const DRAFT_KEY = 'blackmagic.draft';
-    const DRAFT_FIELDS = ['dose','grind','agitate','contact','water','bloom','extra','speed','decay','brew-target','time-val','tds','tds-aim','brew-rating','bean-rating'];
+    const DRAFT_FIELDS = ['dose','grind','agitate','contact','water','bloom','extra','decay','brew-target','time-val','tds','tds-aim','brew-rating','bean-rating'];
     let draftTimer = null;
     // Serialize the live brew form into a plain object (used by draft autosave AND
     // by the edit-from-History "side trip" snapshot).
@@ -2409,17 +2400,19 @@
     // 20s, then the last 10s shows the POST-TARE cumulative — "109 in cup" — the
     // scale reading to be at by the cycle's end (big number = input, small caption
     // = output). Past contact → timer forever.
-    // v13: the fast slice ("extra") and its kettle speed are recipe fields (POUR
-    // cell = extra · speed · decay); the captions read them live.
+    // v13: the fast slice ("extra") is a recipe field (BLOOM+X cell); the
+    // captions read it live. `fastExtra()` = extra clamped to pour 1.
+    function fastExtra(){
+      const ex = parseFloat(document.getElementById('extra').value);
+      return Math.min(isNaN(ex) ? 30 : ex, POUR_TARGETS[0] || 0);
+    }
     function currentStep(s){
       const n = POUR_TARGETS.length;
       const bloom = parseFloat(document.getElementById('bloom').value) || 0;
       if (n === 0)        return { num: bloom, msg: 'Ready' };
-      const ex = parseFloat(document.getElementById('extra').value);
-      const fast = Math.min(isNaN(ex) ? 30 : ex, POUR_TARGETS[0]);
-      const verb = SPEED_WORDS[document.getElementById('speed').value] || 'fast';
+      const fast = fastExtra();
       const rest = POUR_TARGETS[0] - fast;
-      if (s < 10)         return { num: bloom + fast, msg: (fast > 0 ? 'Bloom+' + fast + 'ml ' : 'Bloom ') + verb };
+      if (s < 10)         return { num: bloom + fast, msg: fast > 0 ? 'Bloom+' + fast + 'ml fast' : 'Bloom fast' };
       if (s < 20)         return { num: bloom + fast, msg: 'Agitate' };
       if (s < CYCLE_SECS) return { num: bloom + POUR_TARGETS[0], msg: rest > 0 ? 'Pour ' + rest + 'ml slow' : 'Wait' };
       const cyc = Math.floor(s / CYCLE_SECS);                 // 1, 2, …
@@ -2449,7 +2442,12 @@
         ml.classList.add('tdelta');
       } else {
         ml.classList.remove('tdelta');
-        ml.textContent = step.num;
+        // Idle (before start): show HOW the first number is built — "82+30" (bloom
+        // + fast extra); the countdown/brew then shows the sum (112).
+        if (idle && !editingBrewId) {
+          const bloom = parseFloat(document.getElementById('bloom').value) || 0;
+          ml.innerHTML = bloom + '<span class="plus">+' + fastExtra() + '</span>';
+        } else ml.textContent = step.num;
       }
       if (running && step.num !== lastNum) {             // bloom the number in when it changes
         lastNum = step.num;
@@ -2541,10 +2539,10 @@
     }
 
     // ── Field change → recalc schedule + reset timer ─────────────
-    ['contact', 'extra', 'speed', 'decay', 'brew-target'].forEach(id => {
+    ['contact', 'extra', 'decay', 'brew-target'].forEach(id => {
       document.getElementById(id).addEventListener('change', () => {
         recalcSchedule();
-        resetTimer();          // also repaints the idle preview (bloom + extra, speed verb)
+        resetTimer();          // also repaints the idle preview (bloom + extra)
       });
     });
 
@@ -2616,7 +2614,6 @@
         water: $('water').value,
         bloom: $('bloom').value,
         extra: $('extra').value,
-        speed: $('speed').value,
         decay: $('decay').value,
         brewTarget: $('brew-target').value,
         timeAdj: $('time-val').value,
@@ -2641,8 +2638,7 @@
       $('contact').value = r.contact;
       $('water').value = r.water;
       $('bloom').value = r.bloom;
-      $('extra').value = r.extra ?? '';               // pre-v13 records have no pour parts
-      $('speed').value = r.speed ?? '';
+      $('extra').value = r.extra ?? '';               // pre-v13 records have no extra
       $('decay').value = r.decay;
       $('brew-target').value = r.brewTarget;
       $('tds').value = r.tds;
@@ -2672,8 +2668,8 @@
 
     // Compact deviation tokens vs the TOOLS DEFAULT recipe (the standard) — the
     // "which recipe was this cup" tail of a history line: G9 (grind) T204 (temp)
-    // 3.5' (contact, min) A2 (agitate) X40 (extra ml) S/M/F (speed) P85 (decay)
-    // V1050 (target) 1.68 (TDS aim).
+    // 3.5' (contact, min) A2 (agitate) X40 (extra ml) P85 (pour Δ) V1050 (target)
+    // 1.68 (TDS aim).
     // Baseline is deliberately the DEFAULT, not the bean's best: a bean dialed in
     // at T212 keeps showing T212 on every cup (and 212 renders amber on its Bean
     // form) — the token describes the cup's recipe, which never rewrites itself
@@ -2688,7 +2684,6 @@
       if (diff(r.contact, def.contact))       out.push(mins(r.contact));
       if (diff(r.agitate, def.agitate))       out.push('A' + r.agitate);
       if (diff(r.extra, def.extra))           out.push('X' + r.extra);
-      if (diff(r.speed, def.speed))           out.push(String(r.speed).toUpperCase());
       if (diff(r.decay, def.decay))           out.push('P' + r.decay);
       if (diff(r.brewTarget, def.brewTarget)) out.push('V' + r.brewTarget);
       const aim = parseFloat(r.tdsAim), std = parseFloat(def.tdsAim);
@@ -3028,11 +3023,10 @@
     function brewFromBrew(r){
       const live = liveBean(r.beanId);
       const bean = live || { id: r.beanId || null, name: r.beanName || '', roaster: r.beanRoaster || '', roastDate: r.roastDate || '' };
-      const fill = live ? beanToRecipe(live) : getDefaultRecipe();   // pre-v10.1 aim / pre-v13 pour parts
+      const fill = live ? beanToRecipe(live) : getDefaultRecipe();   // pre-v10.1 aim / pre-v13 extra
       startBrewWith(bean, { dose:r.dose, grind:r.grind, agitate:r.agitate, contact:r.contact,
         water:r.water, bloom:r.bloom, decay:r.decay, brewTarget:r.brewTarget,
         extra: (r.extra ?? '') === '' ? fill.extra : r.extra,
-        speed: (r.speed ?? '') === '' ? fill.speed : r.speed,
         tdsAim: r.tdsAim ?? (live ? fill.tdsAim : '') });
     }
     function openBrewActions(r) {
@@ -3111,7 +3105,7 @@
     }
 
     function brewsToCSV() {
-      const H = ['Name','Date','Roaster','Dose','Grind','Temp','Time_Aim','Bloom','Pour_Decay','Pour_Extra','Pour_Speed','Agitate','Output','Time_Error','TDS','TDS_Aim','Brew_Rating','Bean_Rating','Comments','ID','Bean_ID'];
+      const H = ['Name','Date','Roaster','Dose','Grind','Temp','Time_Aim','Bloom','Pour_Decay','Pour_Extra','Agitate','Output','Time_Error','TDS','TDS_Aim','Brew_Rating','Bean_Rating','Comments','ID','Bean_ID'];
       const rows = getBrews().sort((a, b) => a.id - b.id).map(r => {
         const idn = brewIdentity(r);
         return [
@@ -3124,8 +3118,7 @@
         r.contact ? parseInt(r.contact) / 60 : '',                       // seconds → minutes
         r.bloom || '',
         (r.decay !== '' && r.decay != null) ? parseFloat(r.decay) / 100 : '', // percent → fraction
-        (r.extra ?? ''),                                                 // v13 pour parts (blank pre-v13)
-        (r.speed ?? ''),
+        (r.extra ?? ''),                                                 // v13 fast extra (blank pre-v13)
         (r.agitate == null ? '' : r.agitate),
         r.brewTarget || '',
         (r.timeAdj ?? ''),
@@ -3149,7 +3142,7 @@
     }
     function beansToCSV() {
       const H = ['Name','Roaster','Country','Region','Varietal','Process','Roast_Date','Bag_Size_g','Bag_Count','Rating','Roaster_Notes','Comments','ID',
-        'Best_Dose','Best_Grind','Best_Temp','Best_Time_Aim','Best_Bloom','Best_Pour_Decay','Best_Pour_Extra','Best_Pour_Speed','Best_Agitate','Best_Output','TDS_Aim'];
+        'Best_Dose','Best_Grind','Best_Temp','Best_Time_Aim','Best_Bloom','Best_Pour_Decay','Best_Pour_Extra','Best_Agitate','Best_Output','TDS_Aim'];
       const rows = getBeans().sort((a, b) => a.id - b.id).map(b => [
         b.name || '', b.roaster || '', b.country || '', b.region || '', b.varietal || '',
         b.process || '', b.roastDate || '', bagSizeToGrams(b.bagSize), b.bagCount || '', (b.rating || ''), b.roasterNotes || '',
@@ -3160,7 +3153,7 @@
         b.bestContact ? parseInt(b.bestContact) / 60 : '',
         b.bestBloom || '',
         (b.bestDecay !== '' && b.bestDecay != null) ? parseFloat(b.bestDecay) / 100 : '',
-        (b.bestExtra ?? ''), (b.bestSpeed ?? ''),
+        (b.bestExtra ?? ''),
         (b.bestAgitate == null ? '' : b.bestAgitate),
         b.bestTarget || '',
         b.tdsAim || ''
@@ -3453,7 +3446,7 @@
         bestDose: $('best-dose').value, bestGrind: $('best-grind').value,
         bestAgitate: $('best-agitate').value, bestContact: $('best-contact').value,
         bestWater: $('best-water').value, bestBloom: $('best-bloom').value,
-        bestExtra: $('best-extra').value, bestSpeed: $('best-speed').value,
+        bestExtra: $('best-extra').value,
         bestDecay: $('best-decay').value, bestTarget: $('best-target').value,
         tdsAim: $('best-tds-aim').value                 // the bean's target strength
       };
@@ -3811,14 +3804,15 @@
     showScreen('brew');
     $('notes-brew').addEventListener('input', () => { growNotes(); saveDraft(); });
     $('notes-bean').addEventListener('input', () => { growNotes(); saveDraft(); });
-    // ── One-time migration (v13): technique note-tokens → pour parts ──────────
+    // ── One-time migration (v13): technique note-tokens → fast extra ──────────
     // Runs here (launch sequence), after every helper AND `currentBean` exist —
     // recomputeBeanEstimate reads currentBean, a `let` declared far below the
     // other migrations (TDZ throw = silently un-flagged migration).
-    // *LBF+NN* cups recorded their fast extra explicitly → extra NN / speed f;
-    // *LCS* (slow) → speed s (extra unknown, left blank). *LBF* / *HCF* had an
-    // unrecorded extra — left untouched (missing = the Tools default in the
-    // signature, so they pool with standard cups rather than being retagged).
+    // *LBF+NN* cups recorded their fast extra explicitly → extra NN. *LBF* /
+    // *HCF* / *LCS* had an unrecorded extra — left untouched (missing = the Tools
+    // default in the signature, so they pool with standard cups rather than being
+    // retagged). (v13.0 also wrote a `speed` letter; that field is retired —
+    // any stored `speed` keys are inert.)
     (function migratePour13(){
       const K = 'blackmagic.mig.pour13';
       try {
@@ -3826,13 +3820,12 @@
         const brews = getBrews();
         const touched = new Set();
         brews.forEach(r => {
-          if ((r.extra ?? '') !== '' || (r.speed ?? '') !== '') return;
+          if ((r.extra ?? '') !== '') return;
           const m = /^\*([^*]{1,8})\*/.exec(r.brewNote || '');
           if (!m) return;
           const t = m[1];
           const x = /^LBF\+(\d+)$/.exec(t);
-          if (x)                { r.extra = x[1]; r.speed = 'f'; touched.add(r.beanId); }
-          else if (t === 'LCS') { r.speed = 's';                 touched.add(r.beanId); }
+          if (x) { r.extra = x[1]; touched.add(r.beanId); }
         });
         if (touched.size) {
           setBrews(brews);
