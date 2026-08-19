@@ -249,8 +249,9 @@
       font-size: 50px; font-weight: 700; color: var(--ink);
       line-height: 0.9; letter-spacing: -2px; font-variant-numeric: tabular-nums;
     }
-    /* Idle preview "82+30": the fast extra rides small after the bloom */
-    .pour-number .plus { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; color: var(--secondary); margin-left: 2px; }
+    /* Idle: the slot reads "Ready" — one line, light grey, a step below the number size;
+       the caption underneath is blank until start (then the 2-line number+caption). */
+    .pour-number.ready { font-size: 36px; font-weight: 600; letter-spacing: -0.5px; color: var(--secondary); }
     /* Big number BLOOMS in on change (soft fade + gentle scale, no hard pop) — masks
        the iOS HTMLAudio start latency so the beep reads as synced. */
     @keyframes count-pop { 0% { opacity: 0.2; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
@@ -1373,7 +1374,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v13.1 · cache v78</div>
+      <div class="tools-version" id="tools-version">v13.2 · cache v79</div>
     </div>
    </section>
 
@@ -2429,7 +2430,7 @@
       const ml = document.getElementById('t-ml');
       const cap = document.getElementById('t-step');
       // Countdown owns the caption (3·2·1); the big number previews the bloom weight.
-      if (inCountdown) { ml.textContent = currentStep(0).num; updateButtonLabel(); return; }
+      if (inCountdown) { ml.classList.remove('ready'); ml.textContent = currentStep(0).num; updateButtonLabel(); return; }
       const idle = !running && elapsed <= 0.05;          // reset, before the brew starts
       const stopped = !running && elapsed > 0.05;
       const step = currentStep(s);
@@ -2442,13 +2443,11 @@
         ml.classList.add('tdelta');
       } else {
         ml.classList.remove('tdelta');
-        // Idle (before start): show HOW the first number is built — "82+30" (bloom
-        // + fast extra); the countdown/brew then shows the sum (112).
-        if (idle && !editingBrewId) {
-          const bloom = parseFloat(document.getElementById('bloom').value) || 0;
-          ml.innerHTML = bloom + '<span class="plus">+' + fastExtra() + '</span>';
-        } else ml.textContent = step.num;
+        // Idle (before start): the slot reads "Ready" alone (v13.2); the countdown
+        // and brew show the number (bloom + extra = 113) over the caption.
+        ml.textContent = (idle && !editingBrewId) ? 'Ready' : step.num;
       }
+      ml.classList.toggle('ready', ml.textContent === 'Ready');
       if (running && step.num !== lastNum) {             // bloom the number in when it changes
         lastNum = step.num;
         ml.classList.remove('count-pop'); void ml.offsetWidth; ml.classList.add('count-pop');
@@ -2456,7 +2455,7 @@
       // Editing a past record: the caption shows ITS final time (contact + Δ) —
       // "Ready" is live-timer language and a record fix isn't a live cup.
       cap.textContent = (editingBrewId && idle) ? fmtTime(TOTAL + (isNaN(ta) ? 0 : ta))
-                      : idle ? 'Ready' : stopped ? fmtTime(elapsed) : step.msg;
+                      : idle ? '' : stopped ? fmtTime(elapsed) : step.msg;
       // Reset ↺ (amber, dial south) shows once a stopped brew has a time to clear.
       document.getElementById('t-reset').classList.toggle('show', stopped);
       updateButtonLabel();
