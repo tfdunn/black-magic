@@ -425,7 +425,7 @@ to the Bloom cell, speed was dropped, Pour Δ reverted. Net design:
   the field is retired and any stored `speed`/`bestSpeed` keys are inert.
 - Not built (candidate): an "extra" sensitivity row in Tools (~−5 s contact per
   +10 ml measured) so a +40 test auto-corrects its bloom suggestion.
-  sw.js CACHE v79; stamp "v13.2 · cache v79".
+  sw.js CACHE v79. **v13.3:** the notes block lost its `border-top` — with the brew screen's flex slack between the results row (border-bottom) and the notes, it read as two hairlines. CACHE v80; stamp "v13.3 · cache v80".
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the

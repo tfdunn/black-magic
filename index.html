@@ -429,7 +429,9 @@
        Brew note (transient, per-brew) + Bean note (persists to the bean). */
     .notes-section {
       margin-top: 4px;
-      border-top: 0.5px solid var(--hairline);
+      /* No top border: the results row's border-bottom already draws the divider
+         above the notes (with the page's flex slack between them, a second line
+         here read as two hairlines — v13.3). */
       padding-top: 8px;
     }
     .notes-row {
@@ -1374,7 +1376,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v13.2 · cache v79</div>
+      <div class="tools-version" id="tools-version">v13.3 · cache v80</div>
     </div>
    </section>
 
