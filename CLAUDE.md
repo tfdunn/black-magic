@@ -402,9 +402,10 @@ to the Bloom cell, speed was dropped, Pour Δ reverted. Net design:
   helper + per-button highlight aggregation (`flag[PART_OF[f]||f]`): the cell
   lights amber if extra deviates from baseline OR bloom is manually touched off
   best (bloom's existing quiet-unless-touched rule).
-- **Idle dial reads `83+30`** (`#t-ml` = bloom + `<span class="plus">+30</span>`,
-  24px secondary) with caption "Ready" — shows how the first number is built;
-  countdown/brew show the sum (113). `fastExtra()` = extra clamped to pour 1;
+- **Idle dial reads "Ready"** alone in the big slot (`.pour-number.ready`, 36px/600
+  `--secondary`, caption blank) — v13.1's `83+30` split preview was tried and
+  pulled the same day (v13.2). Countdown/brew show the number (113) over the
+  caption as before. `fastExtra()` = extra clamped to pour 1;
   captions: 0–10 "Bloom+30ml fast" (or "Bloom fast" at 0), 10–20 Agitate, 20–30
   "Pour {pour1−extra}ml slow" (or "Wait" if extra ≥ pour 1). `FAST_EXTRA` const
   is gone. A bloom/extra change repaints the idle preview.
@@ -424,7 +425,7 @@ to the Bloom cell, speed was dropped, Pour Δ reverted. Net design:
   the field is retired and any stored `speed`/`bestSpeed` keys are inert.
 - Not built (candidate): an "extra" sensitivity row in Tools (~−5 s contact per
   +10 ml measured) so a +40 test auto-corrects its bloom suggestion.
-  sw.js CACHE v78; stamp "v13.1 · cache v78".
+  sw.js CACHE v79; stamp "v13.2 · cache v79".
 
 ## v11 (July 2026) — RECIPE ratings (0/1/2) + recipe-grouped history + standardized bean cards
 Conceptual shift (TFD's call): **the rating is a property of the RECIPE, not the
