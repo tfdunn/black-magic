@@ -406,6 +406,14 @@ used. Codes: **EG1** = new Weber EG-1, **EG0** = old EG-1, **EK** = EK43, **KN**
   **CSV:** brews `Grinder` after `Grind`; beans `Best_Grinder` after `Best_Grind` (inert in Excel
   until mapped). `analysis/fit_sens.py` does NOT know about grinders yet.
   sw.js CACHE v81; stamp "v14 · cache v81".
+- **v14.1 — the 312 pre-v14 cups are now tagged** (`tagGrinders()`, just before `loadDraft()`),
+  from the list TFD approved cup by cup (`Grinder Transition 2026/Grinder tags to approve.xlsx`).
+  This supersedes the "never rewritten" and "known residue" notes above. Matched by cup ID, and
+  only while a cup is untagged and still has its logged grind, so there is no flag and restoring an
+  older backup re-applies it. Nov EG1 cups went 8→4 / 9→5, Luz Stella's 8.99 marker → 9 EG0, big
+  Aug batches → 4 EK. Kona's best recipe moved to #4 EG1 and Luz Stella's to #5 EG1, then both were
+  re-estimated. `grinderOf()` still infers a grinder for beans' untagged best recipes.
+  CACHE v82; stamp "v14.1 · cache v82".
 
 ## v13 / v13.1 (Aug 18 2026) — fast "extra" as a recipe variable: BLOOM+X cell
 v13.0 shipped a 3-part POUR cell (`30f90` = extra · speed · decay) and TFD found
