@@ -430,6 +430,14 @@ and takes the same 37px, so the Brew screen is unchanged. Mockup: `Redesign 2027
   the default or a sensitivity moves them. Agrees with the workbook's EY*/EQV* (rank correlation .97/.98). A bean's page
   shows where it ranks. **Log bloom** (`past.blm` → `blmLog`) is dim, sorts after the app's and is never averaged with it;
   it needs the rebuilt past-bags file (older files just show –). CACHE v86; stamp "v15.2 · cache v86".
+- **v15.3 — log bloom is shown everywhere** (supersedes "no bloom", "measured bloom differently" and "sorts after the
+  app's" above). TFD: bloom is comparable across his two pour patterns (before Black Magic: bloom, agitate, tare, then
+  350 ml in 8 pours; since: bloom + pour 1 of 9 inside the first 30 s; same total water, more front-loaded). Repeat
+  coffees agree (San Isidro 66 → 68, Chevas 76 → 73, standardized). But the log drifts: bloom* averaged 108 in 2023, 96,
+  91, 81 in 2026, against 78 in the app. So past bags carry `bloomLog`/`blmLog`: dim, **sorted and ranked with the app's,
+  left out of every average**. Averaging them in would have guessed the 14 app bags 18 ml high, worse than the flat
+  90 ml default (12 high). Plan ▸ Last time reuses a log bag's own bloom if that bag is under a year old.
+  CACHE v87; stamp "v15.3 · cache v87".
 
 ## v14 (Dec 31 2026) — grinder as half of the Grind cell + EG1/EG0 conversion
 TFD's format: **`4.5 EG1`** — grind first, grinder small grey after it, decimal only when
