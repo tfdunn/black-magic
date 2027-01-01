@@ -402,7 +402,7 @@ used. Codes: **EG1** = new Weber EG-1, **EG0** = old EG-1, **EK** = EK43, **KN**
   `8 –` and leaves it blank unless a grinder is picked. Known residue: new-grinder cups logged
   in Nov 2026 at their old equivalents (Kona `*EG 4*`, Luz Stella `*EG 5*`) still count as EG0
   until TFD approves tags for them.
-- **History token:** `G9 EG0` when tagged as a grinder other than the default's; otherwise `G9`.
+- **History token:** `G9 EG0` when tagged as a grinder other than the baseline's; otherwise `G9`.
   **CSV:** brews `Grinder` after `Grind`; beans `Best_Grinder` after `Best_Grind` (inert in Excel
   until mapped). `analysis/fit_sens.py` does NOT know about grinders yet.
   sw.js CACHE v81; stamp "v14 · cache v81".
@@ -414,6 +414,12 @@ used. Codes: **EG1** = new Weber EG-1, **EG0** = old EG-1, **EK** = EK43, **KN**
   Aug batches → 4 EK. Kona's best recipe moved to #4 EG1 and Luz Stella's to #5 EG1, then both were
   re-estimated. `grinderOf()` still infers a grinder for beans' untagged best recipes.
   CACHE v82; stamp "v14.1 · cache v82".
+- **v14.2 — recipe Δ reads against the bean's BEST recipe** (supersedes v10.6's Tools-default
+  baseline, which predates the summary lines). The ★ line still names the best recipe vs the Tools
+  default ("★ G4 T208"); rows and testing summaries below show only what changed from it, so
+  best-recipe cups are blank. Tokens do change if a new best is adopted (TFD's choice). Beans that
+  no longer exist fall back to the default. `stripGrinderNotes()` removes `*EG 4*`/`*EG 5*` from
+  notes on tagged records ("Old EG" notes were left). CACHE v83; stamp "v14.2 · cache v83".
 
 ## v13 / v13.1 (Aug 18 2026) — fast "extra" as a recipe variable: BLOOM+X cell
 v13.0 shipped a 3-part POUR cell (`30f90` = extra · speed · decay) and TFD found

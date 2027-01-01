@@ -1381,7 +1381,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v14.1 · cache v82</div>
+      <div class="tools-version" id="tools-version">v14.2 · cache v83</div>
     </div>
    </section>
 
@@ -2733,14 +2733,13 @@
       render(0);
     }
 
-    // Compact deviation tokens vs the TOOLS DEFAULT recipe (the standard) — the
-    // "which recipe was this cup" tail of a history line: G9 (grind) T204 (temp)
+    // Compact deviation tokens vs a baseline recipe (`def`; Tools default if omitted)
+    // — the "what was different" tail of a history line: G9 (grind) T204 (temp)
     // 3.5' (contact, min) A2 (agitate) X40 (extra ml) P85 (pour Δ) V1050 (target)
     // 1.68 (TDS aim).
-    // Baseline is deliberately the DEFAULT, not the bean's best: a bean dialed in
-    // at T212 keeps showing T212 on every cup (and 212 renders amber on its Bean
-    // form) — the token describes the cup's recipe, which never rewrites itself
-    // when the bean's best evolves. Missing tdsAim = the Tools target (no token).
+    // History uses two baselines (v14.2): the ★ line names the bean's best recipe vs
+    // the Tools default ("★ G4 T208"); every row and testing summary beneath it shows
+    // only its change from that best, so best-recipe cups read blank.
     function compactDeltas(r, def) {
       def = def || getDefaultRecipe();
       const diff = valDiff;
@@ -2782,12 +2781,16 @@
         list.innerHTML = '<div class="history-empty">No saved brews yet.</div>';
         return;
       }
-      const defRec = getDefaultRecipe();     // deviation baseline, computed once
+      const defRec = getDefaultRecipe();     // baseline for the ★ line, computed once
+      // Blank extra / TDS aim on an old cup means the Tools default, as in recipeSig
+      const filled = r => Object.assign({}, r,
+        (r.extra  ?? '') === '' ? { extra:  defRec.extra  } : null,
+        (r.tdsAim ?? '') === '' ? { tdsAim: defRec.tdsAim } : null);
       const stdAim = getSens().tdsTarget;
       const esc = s => String(s).replace(/</g, '&lt;');
       const LEGEND = '<span>date</span><span>dose</span><span>blm</span><span>tds</span><span>dose*</span><span>blm*</span><span class="bl-dev">recipe Δ</span>';
 
-      const makeLine = (r, ignored) => {
+      const makeLine = (r, ignored, base) => {
         const doseN = parseFloat(r.dose), bloomN = parseFloat(r.bloom);
         const tdsN = parseFloat(r.tds);
         const aim = parseFloat(r.tdsAim) > 0 ? parseFloat(r.tdsAim) : stdAim;
@@ -2798,7 +2801,7 @@
         const bStar = impliedBloom(r);
         const dHot = dStar != null && !isNaN(tdsN) && tdsN > 0 && Math.abs(tdsN - aim) > 0.015;
         const bHot = bStar != null && !isNaN(bloomN) && Math.abs(bStar - bloomN) > 4;
-        const deltas = compactDeltas(r, defRec);
+        const deltas = compactDeltas(filled(r), base);
         // Technique token (v12): a brew note starting with *XX* (e.g. "*HF* …",
         // up to 8 chars) surfaces XX in the recipe Δ column — small technique
         // variants (pour height/speed) that share a recipe signature stay
@@ -2845,7 +2848,8 @@
         list.appendChild(legend);
 
         const live = beanBrews[0].beanId ? liveBean(beanBrews[0].beanId) : null;
-        const bestSig = live ? recipeSig(beanToRecipe(live)) : null;
+        const base = live ? beanToRecipe(live) : defRec;   // rows read against the bean's best
+        const bestSig = live ? recipeSig(base) : null;
         const groups = new Map();          // sig → rated cups (ignores held aside)
         const ignored = [];
         beanBrews.forEach(r => {
@@ -2893,7 +2897,7 @@
           const est = isBest
             ? { dose: parseFloat(live.bestDose), bloom: parseFloat(live.bestBloom) }
             : estimateCohort(cups);
-          const deltas = compactDeltas(cups[0], defRec);
+          const deltas = compactDeltas(filled(cups[0]), isBest ? defRec : base);
           const tok = deltas.length ? deltas.join(' ') : 'standard';
           const sum = document.createElement('div');
           sum.className = 'brew-sum bl-grid';
@@ -2903,11 +2907,11 @@
             '<span class="bs-val">' + (est.bloom == null || isNaN(est.bloom) ? '–' : esc(String(Math.round(est.bloom)))) + '</span>' +
             '<span class="bl-dev"></span>';
           list.appendChild(sum);
-          cups.forEach(r => list.appendChild(makeLine(r, false)));
+          cups.forEach(r => list.appendChild(makeLine(r, false, base)));
           endGroup();
         });
-        newestFirst(pile).forEach(r => list.appendChild(makeLine(r, false)));
-        newestFirst(ignored).forEach(r => list.appendChild(makeLine(r, true)));
+        newestFirst(pile).forEach(r => list.appendChild(makeLine(r, false, base)));
+        newestFirst(ignored).forEach(r => list.appendChild(makeLine(r, true, base)));
         endGroup();
       });
     }
@@ -3985,6 +3989,22 @@
         setBeans(beans);
         setBrews(brews);
         rekeyed.forEach(id => { renormalizeRatings(id); recomputeBeanEstimate(id); });
+      } catch (e) {}
+    })();
+    // ── v14.2: drop the "*EG 4*" / "*EG 5*" note tags (Nov-Dec 2026 stand-ins for the
+    // Grinder field). Runs after tagGrinders and only on tagged records, so the grinder
+    // is never lost. Covers cups, the beans' carried-forward notes and an unsaved draft.
+    (function stripGrinderNotes(){
+      const clean = t => t.replace(/\*EG [45]\*\s*/g, '');
+      const has = t => typeof t === 'string' && clean(t) !== t;
+      try {
+        const brews = getBrews(), beans = getBeans();
+        const b1 = brews.filter(r => r.grinder && has(r.brewNote)), b2 = beans.filter(b => b.bestGrinder && has(b.brewNote));
+        b1.concat(b2).forEach(r => { r.brewNote = clean(r.brewNote); });
+        if (b1.length) setBrews(brews);
+        if (b2.length) setBeans(beans);
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+        if (d && has(d.brewNote)) { d.brewNote = clean(d.brewNote); localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }
       } catch (e) {}
     })();
     loadDraft();              // restore an unsaved brew from a previous session, if any
