@@ -1464,7 +1464,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v15.3 · cache v87</div>
+      <div class="tools-version" id="tools-version">v15.4 · cache v88</div>
     </div>
    </section>
 
@@ -1587,7 +1587,7 @@
       // choice, in the signature). The 'bloomx' entry is a composite: no store of
       // its own; its button renders from the two part stores and its editor tabs
       // between them.
-      'extra':       {label:'Extra', step:5, min:0, max:999, unit:'ml', presets:[0,20,30,40], type:'num'},
+      'extra':       {label:'Extra', step:5, min:0, max:999, unit:'ml', presets:[0,20,30,40,-1], names:{'-1':'OLD'}, type:'num'},   // OLD: see OLD_POUR
       'bloomx':      {label:'Bloom+X', type:'comp', parts:['bloom','extra']},
       'decay':       {label:'Pour Δ', step:1, min:0, max:100, unit:'%', presets:[85,90,95,100], type:'num'},
       'brew-target': {label:'Target', step:10, min:0, max:9999, unit:'ml', presets:[350,1050,1750], type:'num'},
@@ -1649,8 +1649,13 @@
       localStorage.setItem(DEFAULT_RECIPE_KEY, JSON.stringify(r));
     }
     Object.keys(DEF_KEYS).forEach(dk => document.getElementById(dk).addEventListener('change', persistDefaultRecipe));
+    // extra = -1 means the OLD pour pattern (before Apr 25 2026): a slow bloom fills the
+    // first 30 s, tare, then n-1 pours from 0:30. Bloom and output are the same total water.
+    const OLD_POUR = -1;
+    const isOldPour = x => parseFloat(x) === OLD_POUR;
+    const extraText = x => isOldPour(x) ? 'OLD' : x;
     const fmtMS  = sec => Math.floor(sec/60) + ':' + String(Math.abs(sec)%60).padStart(2,'0');
-    const fmtNum = (c,n) => c.signed ? (n>0?'+':'')+n : c.trim ? String(+(+n).toFixed(c.dec||0)) : c.dec ? (+n).toFixed(c.dec) : String(n);
+    const fmtNum = (c,n) => c.names && c.names[n] ? c.names[n] : c.signed ? (n>0?'+':'')+n : c.trim ? String(+(+n).toFixed(c.dec||0)) : c.dec ? (+n).toFixed(c.dec) : String(n);
 
     // Render one field's display button from its hidden store element
     // Two values differ? Numeric compare when both parse, else string compare
@@ -1665,8 +1670,8 @@
       if (!btn) return;
       if (c.type === 'comp') {                               // "82+30" — bloom big, extra small; blank reads –
         const [b, x] = c.parts.map(pk => { const v = document.getElementById(pk).value; return (v === '' || v == null) ? '–' : v; });
-        const sep = FX[c.parts[1]].type === 'pick' ? '' : '+';   // "4.5 EG1" vs "82+30"
-        btn.innerHTML = '<span class="fnum">' + b + '</span><span class="fu">' + sep + x + '</span>';
+        const plain = FX[c.parts[1]].type === 'pick' || isOldPour(x);   // "4.5 EG1", "82 OLD" vs "82+30"
+        btn.innerHTML = '<span class="fnum">' + b + '</span><span class="fu">' + (plain ? '' : '+') + extraText(x) + '</span>';
         return;
       }
       const el = document.getElementById(key);
@@ -1958,7 +1963,7 @@
     };
     function lastPourOf(r){                       // final pour (ml) of a brew's geometric schedule
       const rr = (parseFloat(r.decay) || 90) / 100;
-      const n  = Math.max(1, Math.round((parseInt(r.contact) || 270) / 30));
+      const n  = Math.max(1, Math.round((parseInt(r.contact) || 270) / 30) - (isOldPour(r.extra) ? 1 : 0));
       const T  = Math.round(parseFloat(r.brewTarget) || 350);
       const x  = Math.abs(rr - 1) < 0.001 ? T / n : T * (1 - rr) / (1 - Math.pow(rr, n));
       return x * Math.pow(rr, n - 1);
@@ -2142,7 +2147,7 @@
       // v13: the fast "extra" is a slice of pour 1, so it scales linearly like
       // dose/bloom (30 → 90 at 3×). Reversible: 1050 → 350 restores 30.
       const be = parseFloat(best.extra);
-      if (!isNaN(be)) { document.getElementById('extra').value = String(Math.round(be * scale)); renderField('extra'); }
+      if (!isNaN(be) && !isOldPour(be) && !isOldPour(document.getElementById('extra').value)) { document.getElementById('extra').value = String(Math.round(be * scale)); renderField('extra'); }
       doseTouched = bloomTouched = false;
       autoSuggestDoseBloom();
       recalcSchedule();                              // contact was set directly (no change event)
@@ -2216,13 +2221,14 @@
       else if (c.type === 'pick')   h = edVal + '<small class="ed-sub">' + (GRINDERS[edVal] || '') + '</small>';
       else if (c.type === 'choice') { const w = c.words[edVal]; h = edVal + (w?' <small>'+w+'</small>':''); }
       else if (c.type === 'time')   h = fmtMS(edVal);
+      else if (c.names && c.names[edVal]) h = c.names[edVal] + '<small class="ed-sub">slow bloom, then pour 1 at 0:30</small>';
       else h = fmtNum(c, edVal) + (c.unit?' <small>'+c.unit+'</small>':'');
       document.getElementById('ed-val').innerHTML = h;
       [...document.getElementById('ed-chips').children].forEach(ch => ch.classList.toggle('sel', String(ch.dataset.p) === String(edVal)));
     }
     function edStep(dir){
       const c = FX[edKey];
-      const base = (edVal === '' || edVal == null) ? (c.presets[0] != null ? +c.presets[0] : c.min) : +edVal;
+      const base = (edVal === '' || edVal == null) ? (c.presets[0] != null ? +c.presets[0] : c.min) : Math.max(c.min, +edVal);
       let nv = +(base + dir*c.step).toFixed(2);
       edVal = Math.min(c.max, Math.max(c.min, nv));
       edShow();
@@ -2411,7 +2417,7 @@
     // Geometric decay series: pour_i = x · r^i, where r = DECAY/100
     // Sum of n pours = BREW_TARGET  →  x = BREW_TARGET · (1−r) / (1−r^n)
     const CYCLE_SECS = 30;
-    let POUR_TARGETS = [];
+    let POUR_TARGETS = [];      // cumulative post-tare target per 30s interval (OLD pattern: interval 1 = 0)
     let TOTAL = 270; // updated by recalcSchedule()
 
     // ── Dial geometry: progress arc + journey pips on the rim + a heartbeat hand ──
@@ -2491,13 +2497,15 @@
       const r = decayPct / 100;
       const n = Math.max(1, Math.round(contactSecs / CYCLE_SECS));
       TOTAL = n * CYCLE_SECS;
+      const old = n > 1 && isOldPour(document.getElementById('extra').value);
+      const m = old ? n - 1 : n;                       // number of pours
 
       const x = Math.abs(r - 1) < 0.001
-        ? brewTarget / n                              // equal distribution (DECAY = 100%)
-        : brewTarget * (1 - r) / (1 - Math.pow(r, n));
+        ? brewTarget / m                              // equal distribution (DECAY = 100%)
+        : brewTarget * (1 - r) / (1 - Math.pow(r, m));
 
-      POUR_TARGETS = [];
-      for (let i = 0; i < n; i++) {
+      POUR_TARGETS = old ? [0] : [];
+      for (let i = 0; i < m; i++) {
         const cumul = Math.abs(r - 1) < 0.001
           ? Math.round(x * (i + 1))
           : Math.round(x * (1 - Math.pow(r, i + 1)) / (1 - r));
@@ -2547,6 +2555,8 @@
       const n = POUR_TARGETS.length;
       const bloom = parseFloat(document.getElementById('bloom').value) || 0;
       if (n === 0)        return { num: bloom, msg: 'Ready' };
+      if (isOldPour(document.getElementById('extra').value) && s < CYCLE_SECS)
+        return { num: bloom, msg: s < 20 ? 'Bloom slow' : 'Agitate' };
       const fast = fastExtra();
       const rest = POUR_TARGETS[0] - fast;
       if (s < 10)         return { num: bloom + fast, msg: fast > 0 ? 'Bloom+' + fast + 'ml fast' : 'Bloom fast' };
@@ -2614,6 +2624,7 @@
           }
           // Softer sub-cues at the agitate (10s) + slow-pour (20s) marks — first interval only
           [10, 20].forEach(mark => {
+            if (mark === 10 && isOldPour(document.getElementById('extra').value)) return;   // one long bloom
             if (prev < mark && elapsed >= mark && elapsed < CYCLE_SECS) playSub();
           });
           // (Dial pips/hand + number + caption are derived from elapsed in render().)
@@ -2821,7 +2832,7 @@
       if (diff(r.water, def.water))           out.push('T' + r.water);
       if (diff(r.contact, def.contact))       out.push(mins(r.contact));
       if (diff(r.agitate, def.agitate))       out.push('A' + r.agitate);
-      if (diff(r.extra, def.extra))           out.push('X' + r.extra);
+      if (diff(r.extra, def.extra))           out.push(isOldPour(r.extra) ? 'OLD' : 'X' + r.extra);
       if (diff(r.decay, def.decay))           out.push('P' + r.decay);
       if (diff(r.brewTarget, def.brewTarget)) out.push('V' + r.brewTarget);
       const aim = parseFloat(r.tdsAim), std = parseFloat(def.tdsAim);
@@ -3214,7 +3225,7 @@
         r.contact ? parseInt(r.contact) / 60 : '',                       // seconds → minutes
         r.bloom || '',
         (r.decay !== '' && r.decay != null) ? parseFloat(r.decay) / 100 : '', // percent → fraction
-        (r.extra ?? ''),                                                 // v13 fast extra (blank pre-v13)
+        extraText(r.extra ?? ''),                                                 // v13 fast extra (blank pre-v13)
         (r.agitate == null ? '' : r.agitate),
         r.brewTarget || '',
         (r.timeAdj ?? ''),
@@ -3249,7 +3260,7 @@
         b.bestContact ? parseInt(b.bestContact) / 60 : '',
         b.bestBloom || '',
         (b.bestDecay !== '' && b.bestDecay != null) ? parseFloat(b.bestDecay) / 100 : '',
-        (b.bestExtra ?? ''),
+        extraText(b.bestExtra ?? ''),
         (b.bestAgitate == null ? '' : b.bestAgitate),
         b.bestTarget || '',
         b.tdsAim || ''
@@ -4051,7 +4062,7 @@
           const g = sensLevel('grind', r, s), water = numOr(r.water), contact = numOr(r.contact), t = Date.parse(r.savedAt), size = (numOr(r.brewTarget) || T) / T;
           if (brewRatingOf(r) === 0 || isNaN(g) || water == null || contact == null || isNaN(t) || Math.abs(size - 1) > 0.15) return;
           const dose = numOr(r.dose), tds = numOr(r.tds);
-          out.push({ bag: b.key, grind: g, water, contact, ctrl: [(t - first) / 86400000, numOr(r.agitate) ?? 1, numOr(r.extra) ?? (numOr(def.extra) || 0), grinderOf(r) === 'EG1' ? 1 : 0],
+          out.push({ bag: b.key, grind: g, water, contact, ctrl: [(t - first) / 86400000, numOr(r.agitate) ?? 1, isOldPour(r.extra) ? 30 : numOr(r.extra) ?? (numOr(def.extra) || 0), grinderOf(r) === 'EG1' ? 1 : 0, isOldPour(r.extra) ? 1 : 0],
             dose: dose > 0 && tds > 0 ? dose * s.tdsTarget / tds : null, bloom: impliedBloom(r) });
         });
       });
@@ -4071,7 +4082,7 @@
       const row = c => { const x = c.ctrl.slice(); SENS_KEYS.forEach(k => { if (step && k === 'grind') x.push(c.grind); else levelWeights(s[k].levels, c[k]).forEach((w, i) => { if (s[k].levels[i] !== SENS_ANCHOR[k]) x.push(w); }); }); x.push(c[y]); return x; };
       const groups = new Map();
       cups.filter(c => c[y] != null).forEach(c => groups.has(c.bag) ? groups.get(c.bag).push(row(c)) : groups.set(c.bag, [row(c)]));
-      const C = 4, p = C + names.length, M = Array.from({ length: p + 1 }, () => new Array(p + 1).fill(0)), beans = new Array(p).fill(0);
+      const C = 5, p = C + names.length, M = Array.from({ length: p + 1 }, () => new Array(p + 1).fill(0)), beans = new Array(p).fill(0);
       let n = 0, g = 0;
       groups.forEach(rows => {
         if (rows.length < 2) return;

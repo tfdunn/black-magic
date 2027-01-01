@@ -432,12 +432,20 @@ and takes the same 37px, so the Brew screen is unchanged. Mockup: `Redesign 2027
   it needs the rebuilt past-bags file (older files just show –). CACHE v86; stamp "v15.2 · cache v86".
 - **v15.3 — log bloom is shown everywhere** (supersedes "no bloom", "measured bloom differently" and "sorts after the
   app's" above). TFD: bloom is comparable across his two pour patterns (before Black Magic: bloom, agitate, tare, then
-  350 ml in 8 pours; since: bloom + pour 1 of 9 inside the first 30 s; same total water, more front-loaded). Repeat
-  coffees agree (San Isidro 66 → 68, Chevas 76 → 73, standardized). But the log drifts: bloom* averaged 108 in 2023, 96,
+  350 ml in 8 pours; since: bloom + pour 1 of 9 inside the first 30 s; same total water, more front-loaded). One
+  clean repeat agrees (Chevas 76 → 73, standardized; San Isidro's April bag was already front-loaded). But the log drifts: bloom* averaged 108 in 2023, 96,
   91, 81 in 2026, against 78 in the app. So past bags carry `bloomLog`/`blmLog`: dim, **sorted and ranked with the app's,
   left out of every average**. Averaging them in would have guessed the 14 app bags 18 ml high, worse than the flat
   90 ml default (12 high). Plan ▸ Last time reuses a log bag's own bloom if that bag is under a year old.
   CACHE v87; stamp "v15.3 · cache v87".
+- **v15.4 — the OLD pour pattern is a choice in Bloom+X ▸ Extra** (`94 OLD`), so TFD can A/B it against the front-loaded one.
+  His theory: front-loading starts the siphon effect earlier, so blooms came down. Experiments began Apr 14 2026, the permanent
+  switch Apr 25. Stored as `extra = -1` (`OLD_POUR`, `isOldPour()`, `extraText()`): always test with `isOldPour`, never do
+  arithmetic on it. Schedule: 0–20 s slow bloom, 20–30 agitate, tare, then n−1 pours from 0:30; contact and output unchanged,
+  `POUR_TARGETS[0]` = 0, `lastPourOf` uses n−1. OLD cups are their own cohort (token `OLD`, summary line from 3 cups), so they never
+  move the bean's best dose/bloom; the suggested bloom is the same for both patterns on purpose, blm* carries the difference.
+  Changing Target keeps OLD. CSV writes `OLD`. Marginals gives it its own control. `analysis/fit_sens.py` ignores `extra`, so
+  it would pool OLD cups: exclude them first. CACHE v88; stamp "v15.4 · cache v88".
 
 ## v14 (Dec 31 2026) — grinder as half of the Grind cell + EG1/EG0 conversion
 TFD's format: **`4.5 EG1`** — grind first, grinder small grey after it, decimal only when
