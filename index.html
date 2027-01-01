@@ -363,6 +363,7 @@
     }
     .field .fu, .field .fw { font-size: 11px; font-weight: 500; color: var(--tertiary); }
     .field .fw { margin-left: 4px; }
+    .field[data-f$="grindx"] .fu { margin-left: 2px; }   /* "4.5 EG1" — a word, not a unit */
     /* TIME +/−, TDS, Brew★, Bean★ values are amber */
     .field.amber .fnum, .field.amber .dash { color: var(--accent); }
     /* TDS Aim*: light grey while it matches the bean's stabilized aim, amber once
@@ -415,6 +416,7 @@
     .ed-big .ed-v { font-size: 42px; font-weight: 700; letter-spacing: -1.5px; min-width: 130px;
       text-align: center; font-variant-numeric: tabular-nums; }
     .ed-big .ed-v small { font-size: 18px; font-weight: 500; color: var(--tertiary); }
+    .ed-big .ed-v small.ed-sub { display: block; font-size: 14px; letter-spacing: 0; line-height: 1.4; white-space: nowrap; }
     .ed-chips { display: flex; flex-wrap: nowrap; gap: 7px; justify-content: center; margin-bottom: 14px; }
     .ed-chips .chip { padding: 9px 12px; border-radius: 999px; border: 1.4px solid var(--hairline); white-space: nowrap;
       background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; font-family: inherit; }
@@ -1052,8 +1054,9 @@
         <button type="button" class="field" data-f="dose"></button>
         <input type="hidden" id="dose" value="24.8"></div>
       <div class="stat-cell"><span class="label">Grind</span>
-        <button type="button" class="field" data-f="grind"></button>
-        <input type="hidden" id="grind" value="8"></div>
+        <button type="button" class="field" data-f="grindx"></button>
+        <input type="hidden" id="grind" value="8">
+        <input type="hidden" id="grinder" value="EG0"></div>
       <div class="stat-cell"><span class="label">Agitate</span>
         <button type="button" class="field" data-f="agitate"></button>
         <select id="agitate" hidden>
@@ -1258,8 +1261,9 @@
         <button type="button" class="field" data-f="best-dose"></button>
         <input type="hidden" id="best-dose"></div>
       <div class="stat-cell"><span class="label">Grind</span>
-        <button type="button" class="field" data-f="best-grind"></button>
-        <input type="hidden" id="best-grind"></div>
+        <button type="button" class="field" data-f="best-grindx"></button>
+        <input type="hidden" id="best-grind">
+        <input type="hidden" id="best-grinder"></div>
       <div class="stat-cell"><span class="label">Agitate</span>
         <button type="button" class="field" data-f="best-agitate"></button>
         <input type="hidden" id="best-agitate"></div>
@@ -1331,8 +1335,9 @@
           <button type="button" class="field" data-f="def-dose"></button>
           <input type="hidden" id="def-dose"></div>
         <div class="stat-cell"><span class="label">Grind</span>
-          <button type="button" class="field" data-f="def-grind"></button>
-          <input type="hidden" id="def-grind"></div>
+          <button type="button" class="field" data-f="def-grindx"></button>
+          <input type="hidden" id="def-grind">
+          <input type="hidden" id="def-grinder"></div>
         <div class="stat-cell"><span class="label">Agitate</span>
           <button type="button" class="field" data-f="def-agitate"></button>
           <select id="def-agitate" hidden>
@@ -1368,7 +1373,7 @@
       <!-- Marginal sensitivities — Δdose/Δbloom that hold TDS + contact constant when
            a flavor variable (grind/temp/contact) moves; applied as DIFFERENCES from
            the bean's best recipe, so the base row's anchor cancels out. -->
-      <div class="bean-section-label sens-label">Marginal sensitivities</div>
+      <div class="bean-section-label sens-label def-title">Marginal sensitivities (EG0 = EG1 + <button type="button" class="field" data-f="grind-offset"></button>)<input type="hidden" id="grind-offset"></div>
       <div id="sens-tables"></div>
 
       <!-- Build stamp — the definitive "which version is this phone running?"
@@ -1376,7 +1381,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v13.3 · cache v80</div>
+      <div class="tools-version" id="tools-version">v14 · cache v81</div>
     </div>
    </section>
 
@@ -1497,9 +1502,16 @@
     // from all estimation. "Best" membership is derived by signature match, so a
     // promotion re-labels every cup of that recipe with zero rewriting.
     const BREW_RATINGS  = { '0':'ignore','1':'test','2':'best' };
+    const GRINDERS = { EG1:'Weber EG-1 (new)', EG0:'Weber EG-1 (old)', EK:'Mahlkönig EK43', KN:'Kinu hand grinder' };
+    const GRIND_PRESETS = { EG1:[4,4.5,5,5.5,6], EG0:[8,8.5,9,9.5,10], EK:[1,2,3,3.5,4], KN:[2,2.5,2.8,3] };
     const FX = {
       'dose':        {label:'Dose',  step:0.1, dec:1, trim:1, min:0,  max:999, unit:'g',  presets:[23,24,25,72], type:'num'},
-      'grind':       {label:'Grind', step:0.5, dec:1, trim:1, min:0,  max:40,  unit:'#',  presets:[7,8,9,10],    type:'num'},
+      // v14 GRIND = one cell "4.5 EG1" over two stores: grind (the number on THAT
+      // grinder's dial) and grinder (rarely changes). Same composite mechanics as
+      // BLOOM+X below; 'pick' = a string-valued choice with chips and no stepper.
+      'grind':       {label:'Grind', step:0.1, dec:1, trim:1, min:0,  max:40,  unit:'#',  presets:[4,4.5,5,5.5,6], type:'num'},
+      'grinder':     {label:'Grinder', presets:['EG1','EG0','EK','KN'], type:'pick'},
+      'grindx':      {label:'Grind', type:'comp', parts:['grind','grinder']},
       'agitate':     {label:'Agitate', step:1, min:0, max:4,  presets:[0,1,2,3,4], type:'choice', words:AGITATE_WORDS},
       'contact':     {label:'Contact', step:30, min:60, max:600, presets:[210,240,270,300,390], type:'time'},
       'water':       {label:'Water', step:1, min:150, max:212, unit:'°F', presets:[196,200,204,208,212], type:'num'},
@@ -1522,22 +1534,24 @@
       'bean-rating': {label:'Bean★', step:1, min:0, max:100, presets:[85,90,92,95,98], type:'num'}
     };
     // The bean's editable "best recipe" reuses the same input editors, keyed best-*.
-    const RECIPE_MAP = [['dose','best-dose'],['grind','best-grind'],['agitate','best-agitate'],
+    const RECIPE_MAP = [['dose','best-dose'],['grind','best-grind'],['grinder','best-grinder'],['grindx','best-grindx'],['agitate','best-agitate'],
       ['contact','best-contact'],['water','best-water'],['bloom','best-bloom'],
       ['extra','best-extra'],['bloomx','best-bloomx'],['decay','best-decay'],
       ['brew-target','best-target'],['tds-aim','best-tds-aim']];
     RECIPE_MAP.forEach(([base, bk]) => FX[bk] = Object.assign({}, FX[base]));
     FX['best-bloomx'].parts = ['best-bloom','best-extra'];
+    FX['best-grindx'].parts = ['best-grind','best-grinder'];
     FX['best-tds-aim'].label = 'TDS Aim';   // bean form = the stabilized aim, no star
     FX['bf-rating'] = Object.assign({}, FX['bean-rating']);   // Bean★ editor on the bean form
     FX['bean-bagcount'] = {label:'# Bags', step:1, min:1, max:6, presets:[1,2,3,4,5,6], type:'num'};
     // The Tools "default recipe" reuses the same 8 input editors, keyed def-*.
-    const DEF_MAP = [['dose','def-dose'],['grind','def-grind'],['agitate','def-agitate'],
+    const DEF_MAP = [['dose','def-dose'],['grind','def-grind'],['grinder','def-grinder'],['grindx','def-grindx'],['agitate','def-agitate'],
       ['contact','def-contact'],['water','def-water'],['bloom','def-bloom'],
       ['extra','def-extra'],['bloomx','def-bloomx'],['decay','def-decay'],
       ['brew-target','def-target']];
     DEF_MAP.forEach(([base, dk]) => FX[dk] = Object.assign({}, FX[base]));
     FX['def-bloomx'].parts = ['def-bloom','def-extra'];
+    FX['def-grindx'].parts = ['def-grind','def-grinder'];
     // part store id → its composite button key (renderField re-paints the composite)
     const PART_OF = {};
     Object.entries(FX).forEach(([k, c]) => (c.parts || []).forEach(pk => PART_OF[pk] = k));
@@ -1548,7 +1562,7 @@
     const DEFAULT_RECIPE = { dose:'23.8', grind:'8', agitate:'1', contact:'270', water:'208', bloom:'90', extra:'30', decay:'90', brewTarget:'350' };
 
     // ── Editable default recipe (Tools) — seeds every new bean; evolves over time ──
-    const DEF_KEYS = { 'def-dose':'dose','def-grind':'grind','def-agitate':'agitate','def-contact':'contact',
+    const DEF_KEYS = { 'def-dose':'dose','def-grind':'grind','def-grinder':'grinder','def-agitate':'agitate','def-contact':'contact',
       'def-water':'water','def-bloom':'bloom','def-extra':'extra','def-decay':'decay','def-target':'brewTarget' };
     const DEFAULT_RECIPE_KEY = 'blackmagic.defaultRecipe';
     function getDefaultRecipe(){
@@ -1556,6 +1570,7 @@
       const r = Object.assign({}, DEFAULT_RECIPE, (s && typeof s === 'object') ? s : {});
       // Default TDS aim = the Tools sensitivities' TDS target (not stored per-default)
       if (r.tdsAim == null || r.tdsAim === '') r.tdsAim = String(getSens().tdsTarget);
+      r.grinder = grinderOf(r);                 // a default saved before v14 has no grinder
       return r;
     }
     function loadDefaultRecipeFields(){
@@ -1584,7 +1599,8 @@
       if (!btn) return;
       if (c.type === 'comp') {                               // "82+30" — bloom big, extra small; blank reads –
         const [b, x] = c.parts.map(pk => { const v = document.getElementById(pk).value; return (v === '' || v == null) ? '–' : v; });
-        btn.innerHTML = '<span class="fnum">' + b + '</span><span class="fu">+' + x + '</span>';
+        const sep = FX[c.parts[1]].type === 'pick' ? '' : '+';   // "4.5 EG1" vs "82+30"
+        btn.innerHTML = '<span class="fnum">' + b + '</span><span class="fu">' + sep + x + '</span>';
         return;
       }
       const el = document.getElementById(key);
@@ -1608,6 +1624,7 @@
     const SENS_KEY = 'blackmagic.sens';
     const SENS_DEFAULT = {
       tdsTarget: 1.72,
+      grindOffset: 4,          // EG0 dial = EG1 dial + this (Tools); the grind row below is on the EG0 dial
       // Grind in whole steps (was 7–9 by .5): 7/8/9 keep the logbook values; 10/11
       // extend the 8→9 slope (stored tables from the old layout are re-sampled below).
       // Zero anchors sit at the standard recipe — grind 8, temp 208, contact 4:30 —
@@ -1622,6 +1639,7 @@
       let s; try { s = JSON.parse(localStorage.getItem(SENS_KEY)); } catch (e) {}
       if (!s || typeof s !== 'object') return out;
       if (typeof s.tdsTarget === 'number') out.tdsTarget = s.tdsTarget;
+      if (typeof s.grindOffset === 'number') out.grindOffset = s.grindOffset;
       // A stored table saved under an older level layout (e.g. grind 7–9 by .5) is
       // re-sampled onto the current levels: user-edited Δs survive via interpolation
       // INSIDE the old range; levels outside it keep the (deliberate) new defaults —
@@ -1672,6 +1690,23 @@
       return { dose:  tbl.dose[i - 1]  + t * (tbl.dose[i]  - tbl.dose[i - 1]),
                bloom: tbl.bloom[i - 1] + t * (tbl.bloom[i] - tbl.bloom[i - 1]) };
     }
+    // Which grinder a recipe was ground on. Records from before v14 carry no tag and
+    // are never rewritten; for the math only, the dial number says which scale it is
+    // on: old-grinder cups (and the first new-grinder cups, logged as their old
+    // equivalents) all sit at 7+, native new-dial cups all sit below.
+    const EG0_MIN = 7;
+    function grinderOf(r){
+      if (r.grinder) return r.grinder;
+      const g = parseFloat(r.grind);
+      return isNaN(g) ? '' : g >= EG0_MIN ? 'EG0' : 'EG1';
+    }
+    // A recipe's level on a sensitivity row. Grind is expressed on the EG0 dial the
+    // row was measured on; EK and KN have no conversion → NaN → no grind correction.
+    function sensLevel(k, r, s){
+      if (k !== 'grind') return parseFloat(r[k]);
+      const g = parseFloat(r.grind), m = grinderOf(r);
+      return m === 'EG1' ? Math.round((g + s.grindOffset) * 100) / 100 : m === 'EG0' ? g : NaN;
+    }
     // Σ over grind/water/contact of f(current) − f(baseline): the dose/bloom
     // correction that keeps TDS + contact pinned while the flavor variables move
     // off best. `contactBase` overrides the contact zero-point — batch scaling
@@ -1681,8 +1716,8 @@
       const s = getSens();
       let d = 0, bl = 0;
       ['grind','water','contact'].forEach(k => {
-        const nv = parseFloat(document.getElementById(k).value);
-        const ov = (k === 'contact' && contactBase != null) ? contactBase : parseFloat(best[k]);
+        const nv = sensLevel(k, { [k]: document.getElementById(k).value, grinder: document.getElementById('grinder').value }, s);
+        const ov = (k === 'contact' && contactBase != null) ? contactBase : sensLevel(k, best, s);
         if (isNaN(nv) || isNaN(ov) || nv === ov) return;
         const fn = sensAt(s[k], nv), fo = sensAt(s[k], ov);
         d += fn.dose - fo.dose; bl += fn.bloom - fo.bloom;
@@ -1714,7 +1749,7 @@
       const aimD = parseFloat(def.tdsAim)  > 0 ? parseFloat(def.tdsAim)  : s.tdsTarget;
       if (!isNaN(dose) && aimB > 0) dose *= aimD / aimB;
       ['grind','water','contact'].forEach(k => {
-        const bv = parseFloat(best[k]), dv = parseFloat(def[k]);
+        const bv = sensLevel(k, best, s), dv = sensLevel(k, def, s);
         if (isNaN(bv) || isNaN(dv) || bv === dv) return;
         const fd = sensAt(s[k], dv), fb = sensAt(s[k], bv);
         if (!isNaN(dose))  dose  += fd.dose  - fb.dose;
@@ -1727,7 +1762,7 @@
     // Temp + contact display REVERSED (hot→cold, long→short) so every table's zero
     // anchor lands in the 2nd column: 8 | 208° | 4:30 line up down the screen.
     const SENS_VARS = [
-      { key: 'grind',   name: 'Grind',   fmt: v => String(v) },
+      { key: 'grind',   name: 'EG0 #',   fmt: v => String(v) },
       { key: 'water',   name: 'Temp',    fmt: v => v + '°', rev: true },
       { key: 'contact', name: 'Contact', fmt: v => fmtMS(v), rev: true }
     ];
@@ -1738,6 +1773,8 @@
     function persistSens(){
       const s = getSens();
       s.tdsTarget = parseFloat(document.getElementById('sens-tds').value) || 1.72;
+      const off = parseFloat(document.getElementById('grind-offset').value);
+      if (!isNaN(off)) s.grindOffset = off;
       SENS_VARS.forEach(v => s[v.key].levels.forEach((l, i) => {
         s[v.key].dose[i]  = parseFloat(document.getElementById('sens-' + v.key + '-' + i + '-d').value) || 0;
         s[v.key].bloom[i] = parseFloat(document.getElementById('sens-' + v.key + '-' + i + '-b').value) || 0;
@@ -1749,6 +1786,8 @@
       const s = getSens();
       FX['sens-tds'] = { label: 'TDS aim', step: 0.01, dec: 2, min: 1, max: 3, presets: [1.64, 1.68, 1.70, 1.72, 1.74], type: 'num' };
       document.getElementById('sens-tds').value = String(s.tdsTarget);
+      FX['grind-offset'] = { label: 'EG0 minus EG1', step: 0.1, dec: 1, trim: 1, min: -9, max: 9, presets: [3.5, 3.7, 4, 4.3], type: 'num' };
+      document.getElementById('grind-offset').value = String(s.grindOffset);
       SENS_VARS.forEach(v => {
         const idx = s[v.key].levels.map((_, i) => i);
         if (v.rev) idx.reverse();          // display order only — storage stays ascending
@@ -1780,8 +1819,10 @@
           renderField(di); renderField(bi);
         });
       });
-      document.getElementById('sens-tds').addEventListener('change', () => { persistSens(); autoSuggestDoseBloom(); });
-      renderField('sens-tds');
+      ['sens-tds','grind-offset'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => { persistSens(); autoSuggestDoseBloom(); });
+        renderField(id);
+      });
     }
     buildSensTables();
 
@@ -1825,8 +1866,8 @@
     // Weights decay with CALENDAR age (bags age while they sit): halve every
     // 14 days, referenced to the newest cohort brew. Recomputed after every brew
     // save, edit, and delete, and after a bean-form recipe change (re-key).
-    const RECIPE_FIELDS = ['dose','grind','agitate','contact','water','bloom','extra','decay','brew-target','tds-aim'];
-    const BEST_KEYS = { dose:'bestDose', grind:'bestGrind', agitate:'bestAgitate', contact:'bestContact',
+    const RECIPE_FIELDS = ['dose','grind','grinder','agitate','contact','water','bloom','extra','decay','brew-target','tds-aim'];
+    const BEST_KEYS = { dose:'bestDose', grind:'bestGrind', grinder:'bestGrinder', agitate:'bestAgitate', contact:'bestContact',
       water:'bestWater', bloom:'bestBloom', extra:'bestExtra', decay:'bestDecay',
       'brew-target':'bestTarget', 'tds-aim':'tdsAim' };
     // field id → recipe-object key (two ids don't match their camelCase keys)
@@ -1843,7 +1884,7 @@
         // they stay in the same cohort as new brews at the standard strength.
         if (isNaN(v) && k === 'tdsAim') v = getSens().tdsTarget;
         return isNaN(v) ? '' : v;
-      }).join('|');
+      }).join('|') + '|' + grinderOf(r);          // v14: same dial number on another grinder = another recipe
     };
     function lastPourOf(r){                       // final pour (ml) of a brew's geometric schedule
       const rr = (parseFloat(r.decay) || 90) / 100;
@@ -1949,7 +1990,7 @@
     // sensitivity correction is the app's own default, so it stays quiet grey even
     // though it's off the bean's best; the flavor knob that caused it carries the
     // amber. The other 7 knobs flag whenever off the baseline.
-    const HILITE_FIELDS = ['dose','grind','water','contact','agitate','bloom','extra','decay','brew-target','tds-aim'];
+    const HILITE_FIELDS = ['dose','grind','grinder','water','contact','agitate','bloom','extra','decay','brew-target','tds-aim'];
     function recipeBaseline(){
       const b = (currentBean && currentBean.id) ? liveBean(currentBean.id) : null;
       return b ? beanToRecipe(b) : getDefaultRecipe();   // bean's best recipe, else Tools default
@@ -1970,7 +2011,7 @@
         if (btn) btn.classList.toggle('diff', on);
       });
     }
-    ['dose','grind','agitate','contact','water','bloom','extra','decay','brew-target']
+    ['dose','grind','grinder','agitate','contact','water','bloom','extra','decay','brew-target']
       .forEach(f => document.getElementById(f).addEventListener('change', updateRecipeHighlights));
 
     // ── Loop 2: dose & bloom auto-suggest on flavor-variable edits ────────────
@@ -2014,7 +2055,7 @@
       updateRecipeHighlights();
       saveDraft();
     }
-    ['grind','water','contact','tds-aim'].forEach(f => document.getElementById(f).addEventListener('change', autoSuggestDoseBloom));
+    ['grind','grinder','water','contact','tds-aim'].forEach(f => document.getElementById(f).addEventListener('change', autoSuggestDoseBloom));
     // Changing the batch size re-derives the whole recipe: contact stretches to
     // the expected value for the new size (manual dose/bloom overrides are
     // deliberately re-armed — a batch change invalidates them), then the
@@ -2046,6 +2087,8 @@
         const v = b[BEST_KEYS[f]];
         r[k] = (v === undefined || v === null || v === '') ? def[k] : v;
       });
+      // An untagged best reads its grinder off its own dial number, not the default's
+      if (!b.bestGrinder && b.bestGrind) r.grinder = grinderOf({ grind: b.bestGrind });
       return r;
     }
     // Write a brew-style recipe object into the bean form's best-* fields
@@ -2063,7 +2106,7 @@
     // makes this bean special". Dose & bloom NEVER flag: they're bean
     // characteristics, so differing from the default is expected, not a signal.
     // TDS aim (verdict block) follows the same rule vs the Tools target.
-    const BEST_GRID_FIELDS = ['best-dose','best-grind','best-agitate','best-contact',
+    const BEST_GRID_FIELDS = ['best-dose','best-grind','best-grinder','best-agitate','best-contact',
       'best-water','best-bloom','best-extra','best-decay','best-target'];
     function updateBestHighlights(){
       const def = getDefaultRecipe();
@@ -2095,10 +2138,12 @@
       ['pointerup','pointerleave','pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
     }
     let edKey = null, edVal = '', edGroup = null;   // edGroup = composite parts while tabbing
+    let edSeed = '';                                // the composite's first part as the sheet opened
     function edShow(){
       const c = FX[edKey];
       let h;
       if (edVal === '' || edVal == null) h = '–';
+      else if (c.type === 'pick')   h = edVal + '<small class="ed-sub">' + (GRINDERS[edVal] || '') + '</small>';
       else if (c.type === 'choice') { const w = c.words[edVal]; h = edVal + (w?' <small>'+w+'</small>':''); }
       else if (c.type === 'time')   h = fmtMS(edVal);
       else h = fmtNum(c, edVal) + (c.unit?' <small>'+c.unit+'</small>':'');
@@ -2114,10 +2159,10 @@
     }
     function openEditor(key, inGroup){
       const c0 = FX[key];
-      if (c0.type === 'comp') { edGroup = c0.parts; return openEditor(c0.parts[0], true); }
+      if (c0.type === 'comp') { edGroup = c0.parts; edSeed = document.getElementById(c0.parts[0]).value; return openEditor(c0.parts[0], true); }
       if (!inGroup) edGroup = null;
       edKey = key; const c = FX[key]; const raw = document.getElementById(key).value;
-      edVal = (raw === '' || raw == null) ? '' : +raw;
+      edVal = (raw === '' || raw == null) ? '' : c.type === 'pick' ? raw : +raw;
       document.getElementById('ed-title').textContent = edGroup ? FX[PART_OF[key]].label : c.label;
       // Composite tabs: switching commits the current part (writes its store +
       // fires change) and re-seeds the sheet on the next part; Done commits + closes.
@@ -2126,12 +2171,16 @@
       tabs.innerHTML = edGroup ? edGroup.map(k => '<button type="button" data-k="' + k + '"' + (k === edKey ? ' class="sel"' : '') + '>' + FX[k].label + '</button>').join('') : '';
       if (edGroup) [...tabs.children].forEach(b => b.onclick = () => { edApply(); openEditor(b.dataset.k, true); });
       const ch = document.getElementById('ed-chips'); ch.innerHTML = '';
-      c.presets.forEach(p => {
+      ['ed-minus','ed-plus'].forEach(i => document.getElementById(i).style.display = c.type === 'pick' ? 'none' : '');
+      // Grind presets follow the grinder — the same physical grind is a different dial number on each
+      const presets = /grind$/.test(key) ? GRIND_PRESETS[document.getElementById(key + 'er').value] || c.presets : c.presets;
+      presets.forEach(p => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.p = p;
         if (c.type === 'choice') { const w = c.words[p]; b.innerHTML = p + (w?'<span class="cw">'+w+'</span>':''); }
         else if (c.type === 'time') b.textContent = fmtMS(p);
+        else if (c.type === 'pick') b.textContent = p;
         else b.textContent = fmtNum(c, p);
-        b.onclick = () => { edVal = +p; edShow(); };
+        b.onclick = () => { edVal = c.type === 'pick' ? p : +p; edShow(); };
         ch.append(b);
       });
       document.getElementById('ed-type').style.display = c.type === 'num' ? 'block' : 'none';
@@ -2140,9 +2189,23 @@
     }
     function edApply(){
       const el = document.getElementById(edKey);
+      if (FX[edKey].type === 'pick') convertDial(el, edVal);   // before the store changes
       el.value = (edVal === '' || edVal == null) ? '' : String(edVal);
       el.dispatchEvent(new Event('change', { bubbles: true }));  // recalc / bean-persist listeners
       renderField(edKey);
+    }
+    // Swapping EG1 <-> EG0 carries the grind across (5 EG1 -> 9 EG0) so the cup keeps
+    // its physical grind — unless the number was already changed in this sheet (then
+    // it was typed for the new grinder), or a past record is being edited (its dial
+    // number is a fact). Other grinders have no conversion: the number stands.
+    function convertDial(grinderEl, to){
+      if (editingBrewId) return;
+      const gEl = document.getElementById(edGroup[0]), from = grinderEl.value, g = parseFloat(gEl.value);
+      if (isNaN(g) || from === to || g !== parseFloat(edSeed)) return;
+      const off = getSens().grindOffset;
+      const d = from === 'EG1' && to === 'EG0' ? off : from === 'EG0' && to === 'EG1' ? -off : null;
+      if (d == null) return;
+      gEl.value = edSeed = String(Math.max(0, Math.round((g + d) * 10) / 10));
     }
     function edCommit(){
       edApply();
@@ -2163,7 +2226,7 @@
 
     // ── Draft autosave: preserve an unsaved brew across close/reopen ──
     const DRAFT_KEY = 'blackmagic.draft';
-    const DRAFT_FIELDS = ['dose','grind','agitate','contact','water','bloom','extra','decay','brew-target','time-val','tds','tds-aim','brew-rating','bean-rating'];
+    const DRAFT_FIELDS = ['dose','grind','grinder','agitate','contact','water','bloom','extra','decay','brew-target','time-val','tds','tds-aim','brew-rating','bean-rating'];
     let draftTimer = null;
     // Serialize the live brew form into a plain object (used by draft autosave AND
     // by the edit-from-History "side trip" snapshot).
@@ -2176,6 +2239,7 @@
     function applyDraftObject(d){
       if (!d) return;
       DRAFT_FIELDS.forEach(k => { if (d[k] !== undefined) document.getElementById(k).value = d[k]; });
+      if (d.grinder === undefined) document.getElementById('grinder').value = grinderOf(d);   // draft from before v14
       // bean first (it sets the Bean note from the bean), then override from the object
       if (d.beanId) { const b = getBeans().find(x => x.id === d.beanId); setBeanBar(b || null); }
       else setBeanBar(null);
@@ -2608,6 +2672,7 @@
         roastDate: currentBean ? (currentBean.roastDate || '') : '',
         dose: $('dose').value,
         grind: $('grind').value,
+        grinder: $('grinder').value,
         agitate: agitate.value,
         agitateText: agitate.selectedOptions[0].text,
         contact: contact.value,
@@ -2635,6 +2700,7 @@
         : null);
       $('dose').value = r.dose;
       $('grind').value = r.grind;
+      $('grinder').value = r.grinder ?? '';          // pre-v14 records stay untagged unless picked here
       $('agitate').value = r.agitate;
       $('contact').value = r.contact;
       $('water').value = r.water;
@@ -2680,7 +2746,9 @@
       const diff = valDiff;
       const mins = s => (+(parseInt(s) / 60).toFixed(1)).toString().replace(/\.0$/, '') + "'";
       const out = [];
-      if (diff(r.grind, def.grind))           out.push('G' + r.grind);
+      // Off the default dial number, or tagged as another grinder → "G9 EG0". An untagged cup shows its number only.
+      const other = r.grinder && r.grinder !== def.grinder;
+      if (other || diff(r.grind, def.grind))  out.push('G' + r.grind + (other ? ' ' + r.grinder : ''));
       if (diff(r.water, def.water))           out.push('T' + r.water);
       if (diff(r.contact, def.contact))       out.push(mins(r.contact));
       if (diff(r.agitate, def.agitate))       out.push('A' + r.agitate);
@@ -3025,7 +3093,7 @@
       const live = liveBean(r.beanId);
       const bean = live || { id: r.beanId || null, name: r.beanName || '', roaster: r.beanRoaster || '', roastDate: r.roastDate || '' };
       const fill = live ? beanToRecipe(live) : getDefaultRecipe();   // pre-v10.1 aim / pre-v13 extra
-      startBrewWith(bean, { dose:r.dose, grind:r.grind, agitate:r.agitate, contact:r.contact,
+      startBrewWith(bean, { dose:r.dose, grind:r.grind, grinder:grinderOf(r), agitate:r.agitate, contact:r.contact,
         water:r.water, bloom:r.bloom, decay:r.decay, brewTarget:r.brewTarget,
         extra: (r.extra ?? '') === '' ? fill.extra : r.extra,
         tdsAim: r.tdsAim ?? (live ? fill.tdsAim : '') });
@@ -3106,7 +3174,7 @@
     }
 
     function brewsToCSV() {
-      const H = ['Name','Date','Roaster','Dose','Grind','Temp','Time_Aim','Bloom','Pour_Decay','Pour_Extra','Agitate','Output','Time_Error','TDS','TDS_Aim','Brew_Rating','Bean_Rating','Comments','ID','Bean_ID'];
+      const H = ['Name','Date','Roaster','Dose','Grind','Grinder','Temp','Time_Aim','Bloom','Pour_Decay','Pour_Extra','Agitate','Output','Time_Error','TDS','TDS_Aim','Brew_Rating','Bean_Rating','Comments','ID','Bean_ID'];
       const rows = getBrews().sort((a, b) => a.id - b.id).map(r => {
         const idn = brewIdentity(r);
         return [
@@ -3115,6 +3183,7 @@
         idn.beanRoaster,
         r.dose || '',
         r.grind || '',
+        r.grinder || '',                                                 // v14 (blank = untagged)
         r.water || '',
         r.contact ? parseInt(r.contact) / 60 : '',                       // seconds → minutes
         r.bloom || '',
@@ -3143,14 +3212,14 @@
     }
     function beansToCSV() {
       const H = ['Name','Roaster','Country','Region','Varietal','Process','Roast_Date','Bag_Size_g','Bag_Count','Rating','Roaster_Notes','Comments','ID',
-        'Best_Dose','Best_Grind','Best_Temp','Best_Time_Aim','Best_Bloom','Best_Pour_Decay','Best_Pour_Extra','Best_Agitate','Best_Output','TDS_Aim'];
+        'Best_Dose','Best_Grind','Best_Grinder','Best_Temp','Best_Time_Aim','Best_Bloom','Best_Pour_Decay','Best_Pour_Extra','Best_Agitate','Best_Output','TDS_Aim'];
       const rows = getBeans().sort((a, b) => a.id - b.id).map(b => [
         b.name || '', b.roaster || '', b.country || '', b.region || '', b.varietal || '',
         b.process || '', b.roastDate || '', bagSizeToGrams(b.bagSize), b.bagCount || '', (b.rating || ''), b.roasterNotes || '',
         [b.tastingNote, b.myNotes].filter(Boolean).join(' — '),           // verdict + any legacy My Notes
         b.id,                                                             // stable key for Excel upsert
         // Best recipe — same unit conventions as BrewLog (contact→min, decay→fraction, target=output)
-        b.bestDose || '', b.bestGrind || '', b.bestWater || '',
+        b.bestDose || '', b.bestGrind || '', b.bestGrinder || '', b.bestWater || '',
         b.bestContact ? parseInt(b.bestContact) / 60 : '',
         b.bestBloom || '',
         (b.bestDecay !== '' && b.bestDecay != null) ? parseFloat(b.bestDecay) / 100 : '',
@@ -3445,6 +3514,7 @@
         rating: $('bf-rating').value,                   // Bean★ — now editable here too
         tastingNote: $('bean-tasting').value.trim(),    // evolving verdict
         bestDose: $('best-dose').value, bestGrind: $('best-grind').value,
+        bestGrinder: $('best-grinder').value,
         bestAgitate: $('best-agitate').value, bestContact: $('best-contact').value,
         bestWater: $('best-water').value, bestBloom: $('best-bloom').value,
         bestExtra: $('best-extra').value,

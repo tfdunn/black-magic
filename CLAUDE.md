@@ -379,7 +379,35 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
   like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75. **v12.4 (Aug 18):** first-interval phases back to **equal 10s thirds** — 0–10 Bloom+30 fast · 10–20 Agitate · 20–30 Pour X slow; sub-beeps **10/20** (the v12.2 15/20 split is reverted). CACHE v76.
 
-## v13 / v13.1 (Aug 18 2026) — fast "extra" as a recipe variable: BLOOM+X cell (latest)
+## v14 (Dec 31 2026) — grinder as half of the Grind cell + EG1/EG0 conversion (latest)
+TFD's format: **`4.5 EG1`** — grind first, grinder small grey after it, decimal only when
+used. Codes: **EG1** = new Weber EG-1, **EG0** = old EG-1, **EK** = EK43, **KN** = Kinu.
+- **Cell:** composite `grindx` = `grind` + `grinder` (same mechanics as BLOOM+X; clones
+  `best-grindx`/`def-grindx`). `grinder` is FX type **`pick`** (string-valued, chips, no
+  stepper). Grind steps by 0.1; its presets follow the grinder (`GRIND_PRESETS`).
+- **The stored grind is the number on THAT grinder's dial.** `grinder`/`bestGrinder` ride in
+  RECIPE_FIELDS/BEST_KEYS/HILITE/DRAFT/DEF_KEYS, and `recipeSig` ends with the grinder, so EG0
+  and EG1 cups of one bean are separate cohorts.
+- **Conversion:** EG0 dial = EG1 dial + `sens.grindOffset` (default **4**; editable in the Tools
+  sensitivities title, `grind-offset`; rides in backups). The grind sensitivity row stays on the
+  EG0 dial (its label reads "EG0 #") and `sensLevel()` converts before every lookup. This fixed a
+  real bug: dials 4–6 all clamped to level 7, so EG1 grind changes never moved the dose, and
+  standardized doses of EG0 beans read 1.4 g low against the #5 default. EK/KN → NaN → no grind
+  correction. (Luz Stella pairs suggested ~3.7, one bean, unseasoned burrs.)
+- **Swapping EG1/EG0 in the editor converts the number** (`convertDial`: 5 EG1 → 9 EG0), unless
+  the number was already changed in that sheet, or a past brew is being edited.
+- **Records from before v14 are UNTAGGED and never rewritten.** `grinderOf()` infers a scale for
+  math, cohorts and brew prefill: dial ≥ 7 → EG0, below → EG1. Because it depends only on the
+  number, no old cohort changed (verified on the Dec 31 backup). Editing a past cup shows
+  `8 –` and leaves it blank unless a grinder is picked. Known residue: new-grinder cups logged
+  in Nov 2026 at their old equivalents (Kona `*EG 4*`, Luz Stella `*EG 5*`) still count as EG0
+  until TFD approves tags for them.
+- **History token:** `G9 EG0` when tagged as a grinder other than the default's; otherwise `G9`.
+  **CSV:** brews `Grinder` after `Grind`; beans `Best_Grinder` after `Best_Grind` (inert in Excel
+  until mapped). `analysis/fit_sens.py` does NOT know about grinders yet.
+  sw.js CACHE v81; stamp "v14 · cache v81".
+
+## v13 / v13.1 (Aug 18 2026) — fast "extra" as a recipe variable: BLOOM+X cell
 v13.0 shipped a 3-part POUR cell (`30f90` = extra · speed · decay) and TFD found
 it clunky the same day; **v13.1 is the shape that stuck** — the composite moved
 to the Bloom cell, speed was dropped, Pour Δ reverted. Net design:
@@ -1042,7 +1070,7 @@ works for history.
 | Field | Step | Presets | Notes |
 |---|---|---|---|
 | Dose | 0.1 | 23 / 24 / 25 / 72 | "g" |
-| Grind | 0.5 | 7 / 8 / 9 / 10 | "#" |
+| Grind (composite `grindx` = `grind` · `grinder`) | 0.1 | per grinder (EG1: 4–6) · EG1/EG0/EK/KN | shows `4.5 EG1`; tabbed editor — see v14 block |
 | Agitate | 1 | 0–4 (none/min/low/mid/high) | choice |
 | Contact | 30s | 4:00 / 4:30 / 5:00 / 6:30 (210/240/270/300/390) | m:ss |
 | Water | 1 | 196 / 200 / 204 / 208 / 212 | "°F" |
