@@ -408,6 +408,16 @@ and takes the same 37px, so the Brew screen is unchanged. Mockup: `Redesign 2027
   dot on the Assume tab.
 - **Analyze is a placeholder.** Planned: consistency trend (SD of Time Δ / TDS by week), and group A vs group B.
 - sw.js CACHE v84; stamp "v15 · cache v84".
+- **v15.1 — Analyze is real** (supersedes the placeholder line above). Two parts on one screen. (1) **Am I consistent?**
+  (`steadyBlocks`): pooled SD of Time and TDS between cups of the same bean AND recipe, in 4-week blocks counted back
+  from the newest cup, after removing what each cup's dose did to TDS and its bloom did to time. Raw Time Δ SD also
+  counts dialing in (Nov 2026: 9.2 s raw, 6.3 s here). Two-week blocks were tried: too few repeat cups. The newest
+  block lights amber only when it differs from the earlier ones by more than 2 SE. (2) **Compare two groups**
+  (`renderCompare`): filters for A and B as table rows, averages by bag, A − B with a 95% Welch margin (amber past it),
+  then his bean notes for each group. Tapping a bag count opens Review with that filter. `openFilter(k, f, bags, done)`
+  now serves Review and Analyze; a `since` filter starting with `<` means "before".
+  **Bug fixed:** a v3 backup made before the past bags were loaded carries `past: []`, and restoring it wiped them; an
+  empty list is now ignored. CACHE v85; stamp "v15.1 · cache v85".
 
 ## v14 (Dec 31 2026) — grinder as half of the Grind cell + EG1/EG0 conversion
 TFD's format: **`4.5 EG1`** — grind first, grinder small grey after it, decimal only when

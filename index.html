@@ -946,6 +946,39 @@
     .rv-cmp .p td { color: var(--secondary); font-weight: 500; }
     .rv-cmp .hot { color: var(--accent); }
     #screen-review .bh-legend, #screen-review .brew-line, #screen-review .brew-sum { padding-left: 0; padding-right: 0; }
+    /* ── Analyze (v15.1) ── */
+    .an-say { font-size: 14px; line-height: 20px; color: var(--ink); }
+    .an-say b { color: var(--accent); font-weight: 600; }
+    .an-chart { margin-top: 14px; }
+    .an-chart h2 { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--secondary); }
+    .an-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 8px; margin-top: 6px; }
+    .an-bars div { text-align: center; font-size: 11px; line-height: 14px; color: var(--secondary); min-width: 0; }
+    .an-bars .col { height: 62px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      border-bottom: 0.5px solid rgba(235,235,245,0.28); }
+    .an-bars .col i { display: block; width: 20px; border-radius: 4px 4px 0 0; background: #48484A; margin-top: 3px; }
+    .an-bars .d { font-size: 10px; color: var(--tertiary); padding-top: 4px; white-space: nowrap; }
+    .an-bars .now .col { color: var(--ink); font-weight: 600; }
+    .an-bars .now .col i { background: rgba(235,235,245,0.88); }
+    .an-bars .now .d { color: var(--secondary); }
+    .an-bars .now.hot .col { color: var(--accent); }
+    .an-bars .now.hot .col i { background: var(--accent); }
+    .an-say + .an-chart { margin-top: 16px; }
+    .an-cmp { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 4px; }
+    .an-cmp th { font-size: 11px; line-height: 14px; font-weight: 600; color: var(--secondary); text-align: right; padding: 6px 0 7px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .an-cmp th:first-child { width: 21%; }
+    .an-cmp td { font-size: 14px; line-height: 17px; font-weight: 600; text-align: right; padding: 8px 0; border-top: 0.5px solid var(--hairline); white-space: nowrap; }
+    .an-cmp td:first-child { text-align: left; font-size: 12px; font-weight: 500; color: var(--secondary); }
+    .an-cmp td small { font-size: 11px; font-weight: 500; color: var(--tertiary); }
+    .an-cmp td:last-child { color: var(--secondary); font-weight: 500; }
+    .an-cmp td.hot { color: var(--accent); font-weight: 600; }
+    .an-cmp .f td { padding: 0; border: none; }
+    .an-cmp .first td { border-top: 1px solid rgba(235,235,245,0.28); }
+    .an-pick { display: block; width: 100%; background: none; border: none; font-family: inherit; font-size: 13px; line-height: 17px; font-weight: 500;
+      color: var(--secondary); text-align: right; padding: 7px 0 7px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .an-pick.on { color: var(--accent); }
+    .an-link { background: none; border: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
+    .an-link::after { content: ' ›'; color: var(--tertiary); }
     .filt-opts { max-height: 55dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
     .filt-opts button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: none;
       border-bottom: 0.5px solid var(--hairline); font-family: inherit; font-size: 16px; color: var(--ink); text-align: left; padding: 12px 0; cursor: pointer; }
@@ -1320,7 +1353,8 @@
 
    <!-- ══ ANALYZE ══ -->
    <section id="screen-analyze" class="screen scroll" hidden>
-     <p class="rv-empty">Not built yet. Planned: how consistent your recent cups are, and one group of beans against another.</p>
+     <div id="an-steady"></div>
+     <div id="an-compare"></div>
    </section>
 
    <!-- ══ ASSUME ══ (ids keep the old "tools" name) -->
@@ -1391,7 +1425,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v15 · cache v84</div>
+      <div class="tools-version" id="tools-version">v15.1 · cache v85</div>
     </div>
    </section>
 
@@ -3228,7 +3262,7 @@
       }
       if (!confirm('Restore ' + data.beans.length + ' beans and ' + data.brews.length + ' brews? This REPLACES all current data on this device.')) return;
       setBeans(data.beans); setBrews(data.brews);
-      if (Array.isArray(data.past)) setPast(data.past);   // v3; an older backup leaves the loaded past bags alone
+      if (Array.isArray(data.past) && data.past.length) setPast(data.past);   // v3; a backup without past bags leaves the loaded ones alone
       if (data.settings) {   // v2 backups carry Tools settings too (old backups may
         // also carry a `sound` block — obsolete since v11, silently ignored)
         if (data.settings.defaultRecipe) localStorage.setItem(DEFAULT_RECIPE_KEY, JSON.stringify(data.settings.defaultRecipe));
@@ -3330,6 +3364,7 @@
       if (name === 'tools')  { loadDefaultRecipeFields(); showPastCount(); }
       if (name === 'review') renderReview(true);
       if (name === 'plan')   openPlan();
+      if (name === 'analyze') renderAnalyze();
     }
     $('tabs').addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
@@ -3640,7 +3675,7 @@
 
     // ── One filter and one way to sum up a group, shared by Plan and Review ──
     const FILTERS = { country: 'Country', varietal: 'Varietal', process: 'Process', roaster: 'Roaster' };
-    const bagMatch = (b, f) => Object.keys(FILTERS).every(k => !f[k] || lc(b[k]) === lc(f[k])) && (!f.since || b.date >= f.since);
+    const bagMatch = (b, f) => Object.keys(FILTERS).every(k => !f[k] || lc(b[k]) === lc(f[k])) && (!f.since || (f.since[0] === '<' ? b.date < f.since.slice(1) : b.date >= f.since));
     // The usual recipe is the grind/temp/contact most bags ended at (ties: the newest bag's);
     // dose, bloom and ★ are plain means. Only bags that `count` are read.
     function groupOf(bags) {
@@ -3802,7 +3837,7 @@
     function sinceOptions() {
       const back = y => { const d = new Date(); d.setFullYear(d.getFullYear() - y); return d.toLocaleDateString('sv-SE'); };
       const first = allBags().filter(b => b.bean && b.cups).map(b => b.date).sort()[0];
-      return [['', 'Any date'], [back(1), 'Last year'], [back(2), 'Last 2 years'], [back(3), 'Last 3 years']].concat(first ? [[first, 'Black Magic only']] : []);
+      return [['', 'Any date'], [back(1), 'Last year'], [back(2), 'Last 2 years'], [back(3), 'Last 3 years']].concat(first ? [[first, 'Black Magic only'], ['<' + first, 'Before Black Magic']] : []);
     }
     function filterChips(f) {
       const since = f.since && (sinceOptions().find(o => o[0] === f.since) || ['', 'Since ' + fmtMonth(f.since)])[1];
@@ -3857,8 +3892,7 @@
       if (b.brews.length) renderCups($('rv-cups'), b.brews);
       else $('rv-cups').innerHTML = '<p class="rv-empty">' + (b.past ? plural(b.cups, 'cup') + ', kept in the Excel log. Only this bag’s summary is in the app.' : 'No cups yet.') + '</p>';
     }
-    function openFilter(k) {
-      const f = reviewBag ? peerFilter : listFilter, bags = allBags().filter(b => b.key !== reviewBag);
+    function openFilter(k, f, bags, done) {          // edits filter `f` in place, then done()
       const count = v => bags.filter(b => bagMatch(b, Object.assign({}, f, { [k]: v }))).length;
       let opts;
       if (k === 'since') opts = sinceOptions().map(([v, t]) => [v, t, count(v)]);
@@ -3875,7 +3909,7 @@
         const t = e.target.closest('button'); if (!t) return;
         f[k] = t.dataset.v;
         $('filt-bg').classList.remove('open');
-        reviewY = 0; renderReview();
+        done();
       };
       $('filt-bg').classList.add('open');
     }
@@ -3883,7 +3917,7 @@
     $('screen-review').addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
-      if (d.filt) openFilter(d.filt);
+      if (d.filt) openFilter(d.filt, reviewBag ? peerFilter : listFilter, allBags().filter(b => b.key !== reviewBag), () => { reviewY = 0; renderReview(); });
       else if (d.sort) { if (listSort === d.sort) listDir *= -1; else { listSort = d.sort; listDir = -1; } renderReview(); }
       else if (d.bag) openReview(d.bag);
       else if (d.act === 'list') openReview(null);
@@ -3895,6 +3929,122 @@
         else if (d.act === 'delete') deleteBean(b.bean);
       }
     });
+    // ── Analyze (v15.1) ──────────────────────────────────────────
+    // 1. STEADINESS: how closely cups of the same bean AND recipe repeat, in 4-week blocks
+    // counted back from the newest cup. Each cup is read against the mean of its own
+    // bean + recipe + block, after removing what its dose did to TDS and its bloom did to
+    // time, so dialing in and switching beans don't count as inconsistency (raw Time Δ SD
+    // does count them: Nov 2026 reads 9.2 s raw, 6.3 s here). Pooled SD, n − groups df.
+    const BLOCK_DAYS = 28, BLOCKS = 8, MIN_DF = 8;
+    function pooledSS(rows, resid) {
+      const groups = new Map();
+      rows.forEach(r => { const k = r.beanId + '|' + recipeSig(r); groups.has(k) ? groups.get(k).push(r) : groups.set(k, [r]); });
+      let ss = 0, df = 0;
+      groups.forEach(g => { const v = resid(g); if (v.length > 1) { const m = mean(v); v.forEach(x => ss += (x - m) ** 2); df += v.length - 1; } });
+      return { ss, df };
+    }
+    const STEADY = [
+      { name: 'Time', title: 'Time, seconds', fmt: v => v.toFixed(1), say: v => v.toFixed(1) + '\u00a0s',      // at constant bloom
+        resid: g => g.filter(r => numOr(r.timeAdj) != null && numOr(r.bloom) != null).map(r => impliedBloom(r) * 30 / lastPourOf(r)) },
+      { name: 'TDS', title: 'TDS', fmt: v => v.toFixed(3).replace(/^0/, ''), say: v => v.toFixed(3).replace(/^0/, ''),   // at constant dose
+        resid: g => { const a = g.filter(r => numOr(r.tds) > 0 && numOr(r.dose) > 0), m = mean(a.map(r => numOr(r.dose))); return a.map(r => numOr(r.tds) * m / numOr(r.dose)); } }
+    ];
+    function steadyBlocks() {
+      const cups = getBrews().filter(r => brewRatingOf(r) !== 0 && !isNaN(Date.parse(r.savedAt)));
+      if (!cups.length) return [];
+      const end = Math.max(...cups.map(r => Date.parse(r.savedAt))), W = BLOCK_DAYS * 86400000, blocks = [];
+      for (let i = BLOCKS - 1; i >= 0; i--) {
+        const hi = end - i * W, rows = cups.filter(r => { const t = Date.parse(r.savedAt); return t > hi - W && t <= hi; });
+        blocks.push({ hi, n: rows.length, stats: STEADY.map(m => pooledSS(rows, m.resid)) });
+      }
+      return blocks;
+    }
+    function renderSteady(el) {
+      const blocks = steadyBlocks(), now = blocks[blocks.length - 1];
+      let say = [], charts = '';
+      STEADY.forEach((m, i) => {
+        const sd = b => b.stats[i].df >= MIN_DF ? Math.sqrt(b.stats[i].ss / b.stats[i].df) : null;
+        const pts = blocks.map(b => ({ b, v: sd(b) })), first = pts.findIndex(p => p.v != null);
+        if (first < 0) return;
+        const shown = pts.slice(first), max = Math.max(...shown.map(p => p.v || 0));
+        // Newest block vs all the earlier ones pooled: a real change only past 2 SE of the log ratio
+        const e = blocks.slice(0, -1).reduce((a, b) => ({ ss: a.ss + b.stats[i].ss, df: a.df + b.stats[i].df }), { ss: 0, df: 0 });
+        const v = now && sd(now);
+        let hot = false;
+        if (v != null && e.df >= MIN_DF) {
+          const u = Math.sqrt(e.ss / e.df), z = Math.log(v / u) / Math.sqrt(1 / (2 * now.stats[i].df) + 1 / (2 * e.df));
+          hot = Math.abs(z) > 2;
+          say.push(m.name + ' SD is ' + (hot ? '<b>' + m.say(v) + '</b>, ' + (z < 0 ? 'steadier than' : 'looser than') : m.say(v) + ', in line with') + ' your earlier ' + m.say(u) + '.');
+        }
+        charts += '<div class="an-chart"><h2>' + m.title + '</h2><div class="an-bars">' + shown.map(p => {
+          const d = new Date(p.b.hi), last = p.b === now;
+          return '<div class="' + (last ? 'now' + (hot ? ' hot' : '') : '') + '"><div class="col">' + (p.v == null ? '–' : m.fmt(p.v) + '<i style="height:' + Math.max(2, Math.round(p.v / max * 42)) + 'px"></i>') +
+            '</div><div class="d">' + (last ? 'now' : (d.getMonth() + 1) + '/' + d.getDate()) + '</div></div>';
+        }).join('') + '</div></div>';
+      });
+      el.innerHTML = '<div class="plan-label">Am I consistent?<i>' + (now ? 'last 4 weeks, ' + plural(now.n, 'cup') : '') + '</i></div>' +
+        (charts ? '<p class="an-say">' + (say.join('<br>') || 'Not enough repeat cups lately to judge.') + '</p>' + charts +
+          '<p class="rv-foot">SD between cups of the same bean and recipe, in 4-week blocks ending on the date shown. Lower is steadier. Dose and bloom changes are allowed for.</p>'
+          : '<p class="rv-empty">Needs a few more repeat cups of the same bean and recipe.</p>');
+    }
+
+    // 2. COMPARE: two filters side by side. ± is the 95% margin on the difference (Welch);
+    // amber only when the difference is bigger than that.
+    let cmp = null;
+    const tCrit = df => 1.96 + 2.37 / df + 2.82 / (df * df) + 2.56 / (df * df * df);
+    const CMP_ROWS = [['Grind', 'grind', 1], ['Temp', 'water', 0], ['Dose', 'dose', 1], ['Bloom', 'bloom', 0], ['sd tds', 'sdT', 3], ['sd bloom', 'sdB', 1], ['Bean★', 'rating', 1]];
+    function startCompare(bags) {             // the two countries brewed most in the last 3 years
+      const since = sinceOptions()[3][0], n = new Map();
+      bags.filter(b => b.counts && b.country && b.date >= since).forEach(b => n.set(b.country, (n.get(b.country) || 0) + 1));
+      const top = [...n.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]);
+      return { A: { country: top[0] || '', since }, B: { country: top[1] || '', since } };
+    }
+    function diffCell(a, b, dec) {
+      if (!a.length || !b.length) return '<td>–</td>';
+      const d = mean(a) - mean(b), txt = v => dec === 3 ? v.toFixed(3).replace(/^0/, '') : v.toFixed(dec);
+      const show = (Math.abs(d) < 0.5 * 10 ** -dec ? '' : d > 0 ? '+' : '−') + txt(Math.abs(d));
+      if (a.length < 3 || b.length < 3) return '<td>' + show + ' <small>too few</small></td>';
+      const q = x => { const m = mean(x); return x.reduce((s, v) => s + (v - m) ** 2, 0) / (x.length - 1) / x.length; }, va = q(a), vb = q(b), se2 = va + vb;
+      if (!se2) return '<td>' + show + '</td>';
+      const margin = tCrit(se2 * se2 / (va * va / (a.length - 1) + vb * vb / (b.length - 1))) * Math.sqrt(se2);
+      return '<td' + (Math.abs(d) > margin ? ' class="hot"' : '') + '>' + show + ' <small>±' + txt(margin) + '</small></td>';
+    }
+    function renderCompare(el) {
+      const bags = allBags();
+      if (!cmp) cmp = startCompare(bags);
+      const pick = f => bags.filter(b => b.counts && bagMatch(b, f)).sort((x, y) => x.date < y.date ? 1 : -1);
+      const A = pick(cmp.A), B = pick(cmp.B), GA = groupOf(A), GB = groupOf(B);
+      // Column names = whatever tells the two filters apart
+      const keys = Object.keys(FILTERS), words = (f, o) => keys.filter(k => f[k] && lc(f[k]) !== lc(o[k])).map(k => f[k]);
+      const when = f => (sinceOptions().find(o => o[0] === (f.since || '')) || ['', ''])[1];
+      const label = (f, o, side) => words(f, o).concat((f.since || '') !== (o.since || '') ? [when(f)] : []).join(' ') || side;
+      const la = label(cmp.A, cmp.B, 'A'), lb = label(cmp.B, cmp.A, 'B');
+      const usual = G => G.usual ? G.usual.grind + '/' + G.usual.water + ' <small>' + G.usual.n + ' of ' + G.n + '</small>' : '–';
+      const vals = (L, k) => L.map(b => b[k]).filter(v => v != null);
+      const num = (v, dec) => v.length ? (dec === 3 ? mean(v).toFixed(3).replace(/^0/, '') : mean(v).toFixed(dec)) : '–';
+      const both = A.filter(b => B.includes(b)).length;
+      const notes = (L, t) => { const w = L.filter(b => b.note).sort((x, y) => (y.rating || 0) - (x.rating || 0)).slice(0, 5); return w.length ? '<div class="plan-label">Your notes: ' + esc(t) + '</div>' + w.map(b => bagRow(b, true)).join('') : ''; };
+      el.innerHTML = '<div class="plan-label" style="padding-top:28px">Compare two groups<i>tap to change</i></div>' +
+        '<table class="an-cmp"><tr><th></th><th>A</th><th>B</th><th>A − B</th></tr>' +
+        Object.entries(FILTERS).concat([['since', 'Dates']]).map(([k, t]) => '<tr class="f"><td>' + t + '</td>' + ['A', 'B'].map(x =>
+          '<td><button type="button" class="an-pick' + (cmp[x][k] ? ' on' : '') + '" data-filt="' + k + '" data-side="' + x + '">' + esc(k === 'since' ? when(cmp[x]) : cmp[x][k] || 'Any') + '</button></td>').join('') + '<td></td></tr>').join('') +
+        '<tr class="first"><td>Bags</td>' + [['A', A], ['B', B]].map(([x, L]) => '<td><button type="button" class="an-link" data-see="' + x + '">' + L.length + '</button></td>').join('') + '<td></td></tr>' +
+        '<tr><td>Usual</td><td>' + usual(GA) + '</td><td>' + usual(GB) + '</td><td></td></tr>' +
+        CMP_ROWS.map(([t, k, dec]) => { const a = vals(A, k), b = vals(B, k), few = (v, L) => v.length && v.length < L.length ? ' <small>n=' + v.length + '</small>' : '';
+          return '<tr><td>' + t + '</td><td>' + num(a, dec) + few(a, A) + '</td><td>' + num(b, dec) + few(b, B) + '</td>' + diffCell(a, b, dec) + '</tr>'; }).join('') + '</table>' +
+        '<p class="rv-foot">' + (both ? plural(both, 'bag') + (both === 1 ? ' is' : ' are') + ' in both groups, so the difference is understated. ' : '') +
+        'Averages by bag. ± is the margin of error; amber means the difference is bigger than chance would usually give. Bloom and ★ come from Black Magic bags only.</p>' +
+        notes(A, la) + notes(B, lb);
+    }
+    function renderAnalyze() { renderSteady($('an-steady')); renderCompare($('an-compare')); }
+    $('screen-analyze').addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      const d = t.dataset;
+      if (d.filt) openFilter(d.filt, cmp[d.side], allBags().filter(b => b.counts), () => renderCompare($('an-compare')));
+      else if (d.see) { listFilter = Object.assign({}, cmp[d.see]); openReview(null); }
+      else if (d.bag) openReview(d.bag);
+    });
+
     // A new bag of an old coffee: identity carried over, recipe from "Last time"
     function planAgain(b) {
       newBeanForm();
