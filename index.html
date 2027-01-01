@@ -947,7 +947,7 @@
     .rv-cmp .hot { color: var(--accent); }
     #screen-review .bh-legend, #screen-review .brew-line, #screen-review .brew-sum { padding-left: 0; padding-right: 0; }
     .rv-row.ey { grid-template-columns: minmax(0, 1fr) 36px 30px 34px 30px; }
-    .rv-row.ey .dim { color: var(--tertiary); font-weight: 500; }
+    .rv-row .dim { color: var(--tertiary); font-weight: 500; }
     .rv-bag.mark .rv-name { color: var(--accent); }
     .rk { display: flex; align-items: baseline; gap: 10px; width: 100%; background: none; border: none; border-top: 0.5px solid var(--hairline);
       font-family: inherit; font-size: 13px; line-height: 17px; color: var(--secondary); text-align: left; padding: 9px 0; cursor: pointer; }
@@ -1464,7 +1464,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v15.2 · cache v86</div>
+      <div class="tools-version" id="tools-version">v15.3 · cache v87</div>
     </div>
    </section>
 
@@ -3648,8 +3648,8 @@
     // ── Past bags (v15) ──────────────────────────────────────────
     // One summary line per bag brewed before this app (workbook bag 75 on), loaded once
     // from a file via Assume ▸ restore and carried by every backup after that. Recipe,
-    // dose and spread only: TFD trusts taste data from Black Magic on, and the workbook
-    // measured bloom differently (a standalone 30 s bloom). Never in the repo (public).
+    // dose, bloom and spread only: TFD trusts taste data from Black Magic on.
+    // Never in the repo (public).
     const PAST_KEY = 'blackmagic.past';
     function getPast() {
       try { const a = JSON.parse(localStorage.getItem(PAST_KEY)); return Array.isArray(a) ? a : []; }
@@ -3695,7 +3695,8 @@
         return { ey: dose > 0 ? T * A / dose : null, blm: bloom == null ? null : bloom / size + bl };
       };
     }
-    // Log bloom was a standalone 30 s pour: kept under its own key, ranked only against its own
+    // Log bloom is comparable (TFD; repeat coffees agree), but it ran higher the further back
+    // it goes: shown, sorted and ranked with the app's, kept out of averages by its own key
     const logBloom = v => ({ ey: v.ey, blm: null, blmLog: v.blm });
     const recText = b => b.water == null ? '–' : (b.grind == null ? b.dial : b.grind) + '/' + b.water;
     // `counts` = this bag may speak for its peers: it has cups, and a recipe on the EG1 dial.
@@ -3724,7 +3725,7 @@
         const grind = eg1Dial(p, off);
         out.push({ key: 'p' + p.bag, past: p, brews: [], name: p.name || '', roaster: p.roaster || '', country: p.country || '',
           varietal: p.varietal || '', process: p.process || '', date: p.date || '', grind, dial: p.grind + ' ' + p.grinder,
-          water: numOr(p.water), contact: numOr(p.contact), dose: numOr(p.dose), bloom: null, rating: null, note: '',
+          water: numOr(p.water), contact: numOr(p.contact), dose: numOr(p.dose), bloom: null, bloomLog: numOr(p.blm), rating: null, note: '',
           cups: p.cups || 0, counts: grind != null, sdT: numOr(p.sdT), sdB: numOr(p.sdB),
           ...logBloom(stdOf({ grind: p.grind, grinder: p.grinder, water: p.water, contact: p.contact, dose: p.dose, bloom: p.blm })) });
       });
@@ -3786,7 +3787,7 @@
     function bagRow(b, withNote) {
       return '<button type="button" class="rv-bag" data-bag="' + esc(b.key) + '"><span class="rv-row"><span class="rv-main"><span class="rv-name">' + esc(bagName(b)) +
         '</span><span class="rv-sub">' + esc(bagSub(b)) + '</span></span><span class="v">' + esc(recText(b)) + '</span><span class="v">' + fx(b.dose, 1) +
-        '</span><span class="v">' + fx(b.bloom, 0) + '</span><span class="v star">' + (b.rating ?? '') + '</span></span>' +
+        '</span><span class="v' + (b.bloom == null ? ' dim' : '') + '">' + fx(b.bloom ?? b.bloomLog, 0) + '</span><span class="v star">' + (b.rating ?? '') + '</span></span>' +
         (withNote && b.note ? '<span class="rv-taste">' + esc(b.note) + '</span>' : '') + '</button>';
     }
 
@@ -3852,10 +3853,12 @@
       const avail = { last: !!last, peers: !!U, def: true };
       const src = planSrc && avail[planSrc] ? planSrc : last ? 'last' : U ? 'peers' : 'def';
       const bloomGuess = String(Math.round(G.bloom ?? numOr(def.bloom)));
+      // A log bag's own bloom is reused for a year; before that the log's blooms ran too high
+      const lastBloom = !last ? null : last.bloom ?? (Date.now() - Date.parse(last.date) < 365 * 86400000 ? last.bloomLog : null);
       const rec = src === 'def' ? def
         : src === 'peers' ? Object.assign({}, def, { grind: String(U.grind), grinder: 'EG1', water: String(U.water), contact: String(U.contact), dose: fx(G.dose, 1), bloom: bloomGuess })
         : Object.assign({}, last.bean ? beanToRecipe(last.bean) : def, { grind: String(last.grind), grinder: 'EG1', water: String(last.water),
-            contact: String(last.contact), dose: fx(last.dose, 1), bloom: last.bloom == null ? bloomGuess : String(last.bloom) });
+            contact: String(last.contact), dose: fx(last.dose, 1), bloom: lastBloom == null ? bloomGuess : String(Math.round(lastBloom)) });
       if (reload || !planEdited()) { setBeanRecipeFields(rec); planLoaded = planCells(); }
       const edited = planEdited();
 
@@ -3871,8 +3874,8 @@
       } else if (src === 'peers') why = '<b>' + U.n + ' of ' + G.n + '</b> similar bags ended at ' + U.grind + '/' + U.water + '/' + fmtMS(U.contact) + '. Dose is their average' +
         (G.bloom == null ? '.' : '; bloom comes from ' + plural(G.taste, 'Black Magic bag') + '.');
       else why = 'Your default recipe from Assume.';
-      if (!edited && ((src === 'last' && last.bloom == null) || (src === 'peers' && G.bloom == null)))
-        why += G.bloom == null ? ' Bloom is your default, since older bags measured it differently.' : ' Bloom comes from similar bags, since older bags measured it differently.';
+      if (!edited && ((src === 'last' && lastBloom == null) || (src === 'peers' && G.bloom == null)))
+        why += G.bloom == null ? ' Bloom is your default, since blooms in your older bags ran higher.' : ' Bloom comes from similar Black Magic bags, since blooms in your older bags ran higher.';
       $('plan-why').innerHTML = why;
 
       $('plan-peers').innerHTML = !keys.length ? '' :
@@ -3902,8 +3905,8 @@
     // ── Review: every bag, then one bean against its peers ───────
     let reviewBag = null, reviewY = 0;
     let listFilter = {}, peerFilter = {}, listSort = 'date', listDir = -1, listView = 'rec', listMark = null;
-    const SORTS = { date: b => b.date, recipe: b => b.grind == null || b.water == null ? null : b.grind * 1000 + b.water, dose: b => b.dose, bloom: b => b.bloom, rating: b => b.rating,
-      ey: b => b.ey, sdE: b => b.sdE, blm: b => b.blm, sdB: b => b.sdB };
+    const SORTS = { date: b => b.date, recipe: b => b.grind == null || b.water == null ? null : b.grind * 1000 + b.water, dose: b => b.dose, bloom: b => b.bloom ?? b.bloomLog, rating: b => b.rating,
+      ey: b => b.ey, sdE: b => b.sdE, blm: b => b.blm ?? b.blmLog, sdB: b => b.sdB };
     function sinceOptions() {
       const back = y => { const d = new Date(); d.setFullYear(d.getFullYear() - y); return d.toLocaleDateString('sv-SE'); };
       const first = allBags().filter(b => b.bean && b.cups).map(b => b.date).sort()[0];
@@ -3931,7 +3934,6 @@
       const list = bags.filter(b => bagMatch(b, listFilter)), G = groupOf(list), U = G.usual, val = SORTS[listSort];
       list.sort((a, b) => {
         let x = val(a), y = val(b);
-        if (listSort === 'blm' && x == null && y == null) { x = a.blmLog; y = b.blmLog; }      // Black Magic bags first, then the log's
         if (x == null || y == null) return x == null && y == null ? (a.date < b.date ? 1 : -1) : x == null ? 1 : -1;   // blanks last either way
         return x === y ? (a.date < b.date ? 1 : -1) : (x < y ? -1 : 1) * listDir;
       });
@@ -3945,7 +3947,7 @@
           (withE ? '<div class="rv-row ey rv-avg"><span class="rv-main"><span class="rv-name">Average <i>(' + plural(withE, 'bag') + ')</i></span></span><span class="v">' + fx(G.ey, 1) + '</span><span class="v">' + fx2(G.sdE) +
             '</span><span class="v">' + fx(G.blm, 0) + '</span><span class="v">' + fx(G.sdB, 1) + '</span></div>' : '') + '</div>' +
           (list.map(b => eyRow(b, b.key === listMark ? ' mark' : '')).join('') || none) +
-          (withE ? '<p class="rv-foot">* = what the bag would show on your default recipe, using your sensitivities. EY* is extraction, in %. Dim bloom* values come from your log, which measured bloom differently, so they sort separately and stay out of the average (' + plural(withB, 'Black Magic bag') + ').</p>' : '');
+          (withE ? '<p class="rv-foot">* = what the bag would show on your default recipe, using your sensitivities. EY* is extraction, in %. Dim blooms come from your log. They ran higher in earlier years, so the average uses only Black Magic bags (' + withB + ').</p>' : '');
         return;
       }
       el.innerHTML = '<div class="rv-stick">' + seg + filterChips(listFilter) +
@@ -3953,19 +3955,19 @@
         (U ? '<div class="rv-row rv-avg"><span class="rv-main"><span class="rv-name">Typical <i>(' + U.n + ' at ' + U.grind + '/' + U.water + ')</i></span></span><span class="v">' + U.grind + '/' + U.water + '</span><span class="v">' + fx(G.dose, 1) +
           '</span><span class="v">' + fx(G.bloom, 0) + '</span><span class="v star">' + fx(G.rating, 0) + '</span></div>' : '') + '</div>' +
         (list.map(b => bagRow(b, false)).join('') || none) +
-        (U ? '<p class="rv-foot">Recipe is grind/temp, on the EG1 dial. Bloom and ★ come from ' + plural(G.taste, 'Black Magic bag') + '.</p>' : '');
+        (U ? '<p class="rv-foot">Recipe is grind/temp, on the EG1 dial. Dim blooms come from your log. They ran higher in earlier years, so the Typical bloom and ★ use only Black Magic bags (' + G.taste + ').</p>' : '');
     }
     // "Where does this bean sit?" among every bag, counted from whichever end is nearer
     const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
     function rankOf(b, bags, k) {
-      const v = bags.filter(x => x.counts && x[k] != null).map(x => x[k]);
-      if (!b.counts || b[k] == null || v.length < 3) return null;
-      const hi = v.filter(x => x > b[k]).length + 1, lo = v.filter(x => x < b[k]).length + 1, n = Math.min(hi, lo);
+      const val = SORTS[k], mine = val(b), v = bags.filter(x => x.counts).map(val).filter(x => x != null);
+      if (!b.counts || mine == null || v.length < 3) return null;
+      const hi = v.filter(x => x > mine).length + 1, lo = v.filter(x => x < mine).length + 1, n = Math.min(hi, lo);
       return (n === 1 ? '' : ord(n) + ' ') + (hi <= lo ? 'highest' : 'lowest') + ' of ' + v.length;
     }
     function rankLines(b, bags) {
-      const line = (k, t, val) => { const r = rankOf(b, bags, k); return r ? '<button type="button" class="rk" data-rank="' + k.replace('Log', '') + '"><i>' + t + '</i><b>' + val + '</b><span>' + r + (k === 'ey' ? ' bags' : k === 'blm' ? ' Black Magic bags' : ' bags in your log') + '</span></button>' : ''; };
-      const out = line('ey', 'EY*', fx(b.ey, 1) + '%') + line('blm', 'Bloom*', fx(b.blm, 0) + ' ml') + line('blmLog', 'Bloom*', fx(b.blmLog, 0) + ' ml');
+      const line = (k, t, val) => { const r = rankOf(b, bags, k); return r ? '<button type="button" class="rk" data-rank="' + k + '"><i>' + t + '</i><b>' + val + '</b><span>' + r + ' bags</span></button>' : ''; };
+      const out = line('ey', 'EY*', fx(b.ey, 1) + '%') + line('blm', 'Bloom*', fx(b.blm ?? b.blmLog, 0) + ' ml');
       return out && '<div class="plan-label">Where it ranks<i>on your default recipe</i></div>' + out;
     }
     function openRank(k) {
@@ -3980,7 +3982,7 @@
       const off = k => b[k] != null && U[k] != null && b[k] !== U[k];
       const sdt = v => v == null ? '–' : v.toFixed(3).replace(/^0/, '');
       const row = (t, r, g, cls) => '<tr class="' + cls + '"><td>' + t + '</td>' + td(r.grind ?? (r.dial || '–'), cls === '' && off('grind')) + td(r.water == null ? '–' : r.water + '°', cls === '' && off('water')) +
-        td(r.contact == null ? '–' : fmtMS(r.contact), cls === '' && off('contact')) + td(fx(g.dose, 1)) + td(fx(g.bloom, 0)) + td(sdt(g.sdT)) + td(fx(g.sdB, 1)) + td(fx(g.rating, 0)) + '</tr>';
+        td(r.contact == null ? '–' : fmtMS(r.contact), cls === '' && off('contact')) + td(fx(g.dose, 1)) + td(fx(g.bloom ?? g.bloomLog, 0)) + td(sdt(g.sdT)) + td(fx(g.sdB, 1)) + td(fx(g.rating, 0)) + '</tr>';
       el.innerHTML = '<button type="button" class="rv-back" data-act="list">‹ All bags</button><h1 class="rv-title">' + esc(bagName(b)) + '</h1>' +
         '<p class="rv-meta">' + esc([bagSub(b), plural(b.cups, 'cup')].filter(Boolean).join(' · ')) + '</p>' +
         (b.note ? '<p class="rv-note">' + esc(b.note) + '</p>' : '') +
