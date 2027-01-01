@@ -946,7 +946,40 @@
     .rv-cmp .p td { color: var(--secondary); font-weight: 500; }
     .rv-cmp .hot { color: var(--accent); }
     #screen-review .bh-legend, #screen-review .brew-line, #screen-review .brew-sum { padding-left: 0; padding-right: 0; }
-    /* ── Analyze (v15.1) ── */
+    .rv-row.ey { grid-template-columns: minmax(0, 1fr) 36px 30px 34px 30px; }
+    .rv-row.ey .dim { color: var(--tertiary); font-weight: 500; }
+    .rv-bag.mark .rv-name { color: var(--accent); }
+    .rk { display: flex; align-items: baseline; gap: 10px; width: 100%; background: none; border: none; border-top: 0.5px solid var(--hairline);
+      font-family: inherit; font-size: 13px; line-height: 17px; color: var(--secondary); text-align: left; padding: 9px 0; cursor: pointer; }
+    .rk b { color: var(--ink); font-weight: 600; min-width: 48px; }
+    .rk i { font-style: normal; min-width: 44px; }
+    .rk::after { content: '›'; margin-left: auto; color: var(--tertiary); }
+    /* Two or three views of one screen (Review list, Analyze) */
+    .seg { display: flex; gap: 2px; background: #1C1C1E; border-radius: 9px; padding: 2px; margin-bottom: 10px; }
+    .seg button { flex: 1; background: none; border: none; border-radius: 7px; font-family: inherit; font-size: 13px; line-height: 17px;
+      font-weight: 500; color: var(--secondary); padding: 6px 4px; cursor: pointer; }
+    .seg button.on { background: #3A3A3C; color: var(--ink); font-weight: 600; }
+    /* ── Analyze (v15.1, subtabs v15.2) ── */
+    #an-tabs { margin: 12px 0 4px; }
+    .mg { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 16px; font-variant-numeric: tabular-nums; }
+    .mg th { font-size: 12px; line-height: 15px; font-weight: 600; color: var(--secondary); text-align: center; padding: 0 0 6px; }
+    .mg th:first-child { width: 52px; text-align: left; color: var(--ink); }
+    .mg td { text-align: center; vertical-align: top; padding: 0; border-top: 0.5px solid var(--hairline); }
+    .mg td:first-child { text-align: left; font-size: 12px; line-height: 17px; color: var(--secondary); padding-top: 8px; }
+    .mg button, .mg .zero { display: block; width: 100%; background: none; border: none; font-family: inherit; font-size: 15px; line-height: 17px;
+      font-weight: 600; color: var(--ink); padding: 8px 0 1px; }
+    .mg button { cursor: pointer; }
+    .mg .zero { color: var(--tertiary); }
+    .mg small { display: block; font-size: 10px; line-height: 13px; padding-bottom: 8px; color: var(--secondary); white-space: nowrap; }
+    .mg small.hot { color: var(--accent); font-weight: 600; }
+    .an-rank { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .an-rank th { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--tertiary); text-align: right; padding: 8px 0 5px; }
+    .an-rank td { font-size: 14px; line-height: 17px; font-weight: 500; color: var(--secondary); text-align: right; padding: 9px 0; border-top: 0.5px solid var(--hairline); white-space: nowrap; }
+    .an-rank th:first-child, .an-rank td:first-child { text-align: left; }
+    .an-rank td:first-child { color: var(--ink); font-weight: 600; }
+    .an-rank .s { color: var(--ink); font-weight: 600; }
+    .an-group { display: flex; gap: 5px; }
+    .an-group .rv-chip { flex: 1 1 auto; padding: 6px 4px; }
     .an-say { font-size: 14px; line-height: 20px; color: var(--ink); }
     .an-say b { color: var(--accent); font-weight: 600; }
     .an-chart { margin-top: 14px; }
@@ -1353,8 +1386,14 @@
 
    <!-- ══ ANALYZE ══ -->
    <section id="screen-analyze" class="screen scroll" hidden>
+     <div class="seg" id="an-tabs">
+       <button type="button" data-tab="marg">Marginals</button>
+       <button type="button" data-tab="steady">Consistency</button>
+       <button type="button" data-tab="taste">Taste</button>
+     </div>
+     <div id="an-marg"></div>
      <div id="an-steady"></div>
-     <div id="an-compare"></div>
+     <div id="an-taste"><div id="an-rank"></div><div id="an-compare"></div></div>
    </section>
 
    <!-- ══ ASSUME ══ (ids keep the old "tools" name) -->
@@ -1425,7 +1464,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v15.1 · cache v85</div>
+      <div class="tools-version" id="tools-version">v15.2 · cache v86</div>
     </div>
    </section>
 
@@ -1841,8 +1880,8 @@
           document.getElementById(bi).value = String(s[v.key].bloom[i]);
           // Editing a marginal re-suggests the live cup's dose/bloom immediately —
           // the brew screen's ideal numbers track the table in real time.
-          document.getElementById(di).addEventListener('change', () => { persistSens(); autoSuggestDoseBloom(); });
-          document.getElementById(bi).addEventListener('change', () => { persistSens(); autoSuggestDoseBloom(); });
+          document.getElementById(di).addEventListener('change', sensChanged);
+          document.getElementById(bi).addEventListener('change', sensChanged);
           renderField(di); renderField(bi);
         });
       });
@@ -1852,6 +1891,10 @@
       });
     }
     buildSensTables();
+    function sensChanged(){
+      persistSens(); autoSuggestDoseBloom();
+      if (currentScreen === 'analyze') renderAnalyze();
+    }
 
     // Write Bean★ back onto the selected bean, overwriting its previous rating
     function persistBeanRating(){
@@ -3634,11 +3677,31 @@
       const g = parseFloat(r.grind), m = grinderOf(r);
       return isNaN(g) ? null : m === 'EG1' ? g : m === 'EG0' ? Math.round((g - off) * 10) / 10 : null;
     }
+    // EY and bloom a bag would show on the DEFAULT recipe (v15.2): dose per 350 ml at the
+    // default strength, with the grind/temp/contact sensitivities taken out. Same idea as
+    // the workbook's EY* and EQV*, so bags brewed on different recipes can be ranked.
+    function standardizer() {
+      const s = getSens(), def = getDefaultRecipe(), T = numOr(def.brewTarget) || 350, A = numOr(def.tdsAim) || s.tdsTarget;
+      return r => {
+        const aim = numOr(r.tdsAim) || s.tdsTarget, size = (numOr(r.brewTarget) || T) / T;
+        let d = 0, bl = 0;
+        for (const k of ['grind', 'water', 'contact']) {
+          const from = sensLevel(k, r, s), to = sensLevel(k, def, s);
+          if (isNaN(from) || isNaN(to)) return { ey: null, blm: null };
+          const a = sensAt(s[k], from), z = sensAt(s[k], to);
+          d += z.dose - a.dose; bl += z.bloom - a.bloom;
+        }
+        const dose = numOr(r.dose) / size * A / aim + d, bloom = numOr(r.bloom);
+        return { ey: dose > 0 ? T * A / dose : null, blm: bloom == null ? null : bloom / size + bl };
+      };
+    }
+    // Log bloom was a standalone 30 s pour: kept under its own key, ranked only against its own
+    const logBloom = v => ({ ey: v.ey, blm: null, blmLog: v.blm });
     const recText = b => b.water == null ? '–' : (b.grind == null ? b.dial : b.grind) + '/' + b.water;
     // `counts` = this bag may speak for its peers: it has cups, and a recipe on the EG1 dial.
     // A bean saved but not yet brewed still carries its starting guess, so it never counts.
     function allBags() {
-      const off = getSens().grindOffset, beans = getBeans(), ids = new Set(beans.map(b => b.id));
+      const off = getSens().grindOffset, beans = getBeans(), ids = new Set(beans.map(b => b.id)), stdOf = standardizer();
       const cups = new Map(), lost = new Map();
       getBrews().forEach(r => {
         const m = ids.has(r.beanId) ? cups : lost, k = ids.has(r.beanId) ? r.beanId : String(r.beanId || 'x' + (r.beanName || ''));
@@ -3655,19 +3718,21 @@
           rating: numOr(b.rating), note: (b.tastingNote || '').trim(), cups: mine.length, counts: mine.length > 0 && grind != null,
           // Spread at the best recipe: TDS at constant dose, bloom corrected for time
           sdT: sdOf(same.filter(x => parseFloat(x.tds) > 0 && parseFloat(x.dose) > 0).map(x => parseFloat(x.tds) * dose / parseFloat(x.dose))),
-          sdB: sdOf(same.map(impliedBloom).filter(v => v != null)) };
+          sdB: sdOf(same.map(impliedBloom).filter(v => v != null)), ...(mine.length ? stdOf(r) : { ey: null, blm: null }) };
       });
       getPast().forEach(p => {
         const grind = eg1Dial(p, off);
         out.push({ key: 'p' + p.bag, past: p, brews: [], name: p.name || '', roaster: p.roaster || '', country: p.country || '',
           varietal: p.varietal || '', process: p.process || '', date: p.date || '', grind, dial: p.grind + ' ' + p.grinder,
           water: numOr(p.water), contact: numOr(p.contact), dose: numOr(p.dose), bloom: null, rating: null, note: '',
-          cups: p.cups || 0, counts: grind != null, sdT: numOr(p.sdT), sdB: numOr(p.sdB) });
+          cups: p.cups || 0, counts: grind != null, sdT: numOr(p.sdT), sdB: numOr(p.sdB),
+          ...logBloom(stdOf({ grind: p.grind, grinder: p.grinder, water: p.water, contact: p.contact, dose: p.dose, bloom: p.blm })) });
       });
       // Cups whose bean was deleted stay reachable, but speak for no one
       lost.forEach((a, k) => out.push({ key: 'o' + k, brews: a, name: brewIdentity(a[0]).brewName, roaster: '', country: '', varietal: '', process: '',
         date: firstDay(a), grind: null, dial: '–', water: null, contact: null, dose: null, bloom: null, rating: null, note: '', cups: a.length,
-        counts: false, sdT: null, sdB: null }));
+        counts: false, sdT: null, sdB: null, ey: null, blm: null }));
+      out.forEach(b => b.sdE = b.ey != null && b.sdT != null ? b.ey * b.sdT / (b.bean && numOr(b.bean.tdsAim) || getSens().tdsTarget) : null);
       return out;
     }
     const bagName = b => [b.roaster, b.name].filter(Boolean).join(' ') || 'Untitled coffee';
@@ -3686,7 +3751,7 @@
       seen.forEach(r => { if (!usual || r.n > usual.n) usual = r; });
       const avg = k => mean(list.map(b => b[k]).filter(v => v != null));
       return { n: list.length, usual, dose: avg('dose'), bloom: avg('bloom'), rating: avg('rating'), sdT: avg('sdT'), sdB: avg('sdB'),
-        taste: list.filter(b => b.bean).length };
+        ey: avg('ey'), sdE: avg('sdE'), blm: avg('blm'), taste: list.filter(b => b.bean).length };
     }
     // Where a bean's peer search starts: the narrowest of these that holds 3+ bags.
     // Country + varietal leads (TFD's own example: a Colombian Gesha against the others).
@@ -3714,6 +3779,10 @@
         return s.length > 0 && s.every(w => l.includes(w));
       }).sort((x, y) => x.date < y.date ? 1 : -1);
     }
+    const fx2 = v => v == null ? '–' : v.toFixed(2).replace(/^0/, '');
+    const eyRow = (b, cls) => '<button type="button" class="rv-bag' + cls + '" data-bag="' + esc(b.key) + '"><span class="rv-row ey"><span class="rv-main"><span class="rv-name">' + esc(bagName(b)) +
+      '</span><span class="rv-sub">' + esc([plural(b.cups, 'cup'), bagSub(b)].join(' · ')) + '</span></span><span class="v">' + fx(b.ey, 1) + '</span><span class="v dim">' + fx2(b.sdE) +
+      '</span><span class="v' + (b.blm == null ? ' dim' : '') + '">' + fx(b.blm ?? b.blmLog, 0) + '</span><span class="v dim">' + fx(b.sdB, 1) + '</span></span></button>';
     function bagRow(b, withNote) {
       return '<button type="button" class="rv-bag" data-bag="' + esc(b.key) + '"><span class="rv-row"><span class="rv-main"><span class="rv-name">' + esc(bagName(b)) +
         '</span><span class="rv-sub">' + esc(bagSub(b)) + '</span></span><span class="v">' + esc(recText(b)) + '</span><span class="v">' + fx(b.dose, 1) +
@@ -3832,8 +3901,9 @@
 
     // ── Review: every bag, then one bean against its peers ───────
     let reviewBag = null, reviewY = 0;
-    let listFilter = {}, peerFilter = {}, listSort = 'date', listDir = -1;
-    const SORTS = { date: b => b.date, recipe: b => b.grind == null || b.water == null ? null : b.grind * 1000 + b.water, dose: b => b.dose, bloom: b => b.bloom, rating: b => b.rating };
+    let listFilter = {}, peerFilter = {}, listSort = 'date', listDir = -1, listView = 'rec', listMark = null;
+    const SORTS = { date: b => b.date, recipe: b => b.grind == null || b.water == null ? null : b.grind * 1000 + b.water, dose: b => b.dose, bloom: b => b.bloom, rating: b => b.rating,
+      ey: b => b.ey, sdE: b => b.sdE, blm: b => b.blm, sdB: b => b.sdB };
     function sinceOptions() {
       const back = y => { const d = new Date(); d.setFullYear(d.getFullYear() - y); return d.toLocaleDateString('sv-SE'); };
       const first = allBags().filter(b => b.bean && b.cups).map(b => b.date).sort()[0];
@@ -3860,17 +3930,49 @@
     function renderBagList(el, bags) {
       const list = bags.filter(b => bagMatch(b, listFilter)), G = groupOf(list), U = G.usual, val = SORTS[listSort];
       list.sort((a, b) => {
-        const x = val(a), y = val(b);
+        let x = val(a), y = val(b);
+        if (listSort === 'blm' && x == null && y == null) { x = a.blmLog; y = b.blmLog; }      // Black Magic bags first, then the log's
         if (x == null || y == null) return x == null && y == null ? (a.date < b.date ? 1 : -1) : x == null ? 1 : -1;   // blanks last either way
         return x === y ? (a.date < b.date ? 1 : -1) : (x < y ? -1 : 1) * listDir;
       });
       const head = (k, t) => '<button type="button" data-sort="' + k + '"' + (listSort === k ? ' class="on"' : '') + '>' + t + (listSort === k ? (listDir < 0 ? '↓' : '↑') : '') + '</button>';
-      el.innerHTML = '<div class="rv-stick">' + filterChips(listFilter) +
+      const seg = '<div class="seg">' + [['rec', 'Recipe'], ['ey', 'Extraction']].map(([k, t]) => '<button type="button" data-view="' + k + '"' + (listView === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>';
+      const none = '<p class="rv-empty">' + (bags.length ? 'No bags match these filters.' : 'No beans yet. Add one in Plan.') + '</p>';
+      if (listView === 'ey') {
+        const withE = list.filter(b => b.counts && b.ey != null).length, withB = list.filter(b => b.counts && b.blm != null).length;
+        el.innerHTML = '<div class="rv-stick">' + seg + filterChips(listFilter) +
+          '<div class="rv-row ey rv-head">' + head('date', plural(list.length, 'bag') + ' by date') + head('ey', 'EY*') + head('sdE', 'sd') + head('blm', 'blm*') + head('sdB', 'sd') + '</div>' +
+          (withE ? '<div class="rv-row ey rv-avg"><span class="rv-main"><span class="rv-name">Average <i>(' + plural(withE, 'bag') + ')</i></span></span><span class="v">' + fx(G.ey, 1) + '</span><span class="v">' + fx2(G.sdE) +
+            '</span><span class="v">' + fx(G.blm, 0) + '</span><span class="v">' + fx(G.sdB, 1) + '</span></div>' : '') + '</div>' +
+          (list.map(b => eyRow(b, b.key === listMark ? ' mark' : '')).join('') || none) +
+          (withE ? '<p class="rv-foot">* = what the bag would show on your default recipe, using your sensitivities. EY* is extraction, in %. Dim bloom* values come from your log, which measured bloom differently, so they sort separately and stay out of the average (' + plural(withB, 'Black Magic bag') + ').</p>' : '');
+        return;
+      }
+      el.innerHTML = '<div class="rv-stick">' + seg + filterChips(listFilter) +
         '<div class="rv-row rv-head">' + head('date', plural(list.length, 'bag') + ' by date') + head('recipe', 'recipe') + head('dose', 'dose') + head('bloom', 'blm') + head('rating', '★') + '</div>' +
         (U ? '<div class="rv-row rv-avg"><span class="rv-main"><span class="rv-name">Typical <i>(' + U.n + ' at ' + U.grind + '/' + U.water + ')</i></span></span><span class="v">' + U.grind + '/' + U.water + '</span><span class="v">' + fx(G.dose, 1) +
           '</span><span class="v">' + fx(G.bloom, 0) + '</span><span class="v star">' + fx(G.rating, 0) + '</span></div>' : '') + '</div>' +
-        (list.map(b => bagRow(b, false)).join('') || '<p class="rv-empty">' + (bags.length ? 'No bags match these filters.' : 'No beans yet. Add one in Plan.') + '</p>') +
+        (list.map(b => bagRow(b, false)).join('') || none) +
         (U ? '<p class="rv-foot">Recipe is grind/temp, on the EG1 dial. Bloom and ★ come from ' + plural(G.taste, 'Black Magic bag') + '.</p>' : '');
+    }
+    // "Where does this bean sit?" among every bag, counted from whichever end is nearer
+    const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    function rankOf(b, bags, k) {
+      const v = bags.filter(x => x.counts && x[k] != null).map(x => x[k]);
+      if (!b.counts || b[k] == null || v.length < 3) return null;
+      const hi = v.filter(x => x > b[k]).length + 1, lo = v.filter(x => x < b[k]).length + 1, n = Math.min(hi, lo);
+      return (n === 1 ? '' : ord(n) + ' ') + (hi <= lo ? 'highest' : 'lowest') + ' of ' + v.length;
+    }
+    function rankLines(b, bags) {
+      const line = (k, t, val) => { const r = rankOf(b, bags, k); return r ? '<button type="button" class="rk" data-rank="' + k.replace('Log', '') + '"><i>' + t + '</i><b>' + val + '</b><span>' + r + (k === 'ey' ? ' bags' : k === 'blm' ? ' Black Magic bags' : ' bags in your log') + '</span></button>' : ''; };
+      const out = line('ey', 'EY*', fx(b.ey, 1) + '%') + line('blm', 'Bloom*', fx(b.blm, 0) + ' ml') + line('blmLog', 'Bloom*', fx(b.blmLog, 0) + ' ml');
+      return out && '<div class="plan-label">Where it ranks<i>on your default recipe</i></div>' + out;
+    }
+    function openRank(k) {
+      const b = reviewBag; listMark = b; listView = 'ey'; listSort = k; listDir = -1; listFilter = {};
+      openReview(null);
+      const row = $('screen-review').querySelector('.rv-bag.mark');
+      if (row) row.scrollIntoView({ block: 'center' });
     }
     function renderBagPage(el, b, bags) {
       const G = groupOf(bags.filter(x => x.key !== b.key && bagMatch(x, peerFilter))), U = G.usual || {};
@@ -3887,7 +3989,7 @@
           : b.past ? '<div class="rv-acts"><button type="button" class="tools-data-btn" data-act="again">plan this again</button></div>' : '') +
         (b.water == null ? '' : '<div class="plan-label">Compare with<i>' + plural(G.n, 'bag') + '</i></div>' + filterChips(peerFilter) +
           '<table class="rv-cmp"><tr><th></th><th>Grind</th><th>Temp</th><th>Time</th><th>Dose</th><th>Blm</th><th>sd tds</th><th>sd blm</th><th>★</th></tr>' +
-          row('Bean', b, b, '') + row('Peers', U, G, 'p') + '</table>') +
+          row('Bean', b, b, '') + row('Peers', U, G, 'p') + '</table>') + rankLines(b, bags) +
         '<div class="plan-label">Cups</div><div id="rv-cups"></div>';
       if (b.brews.length) renderCups($('rv-cups'), b.brews);
       else $('rv-cups').innerHTML = '<p class="rv-empty">' + (b.past ? plural(b.cups, 'cup') + ', kept in the Excel log. Only this bag’s summary is in the app.' : 'No cups yet.') + '</p>';
@@ -3919,8 +4021,10 @@
       const d = t.dataset;
       if (d.filt) openFilter(d.filt, reviewBag ? peerFilter : listFilter, allBags().filter(b => b.key !== reviewBag), () => { reviewY = 0; renderReview(); });
       else if (d.sort) { if (listSort === d.sort) listDir *= -1; else { listSort = d.sort; listDir = -1; } renderReview(); }
+      else if (d.view) { listView = d.view; listMark = null; if (!(d.view === 'ey' ? ['date', 'ey', 'sdE', 'blm', 'sdB'] : ['date', 'recipe', 'dose', 'bloom', 'rating']).includes(listSort)) { listSort = d.view === 'ey' ? 'ey' : 'date'; listDir = -1; } reviewY = 0; renderReview(); }
+      else if (d.rank) openRank(d.rank);
       else if (d.bag) openReview(d.bag);
-      else if (d.act === 'list') openReview(null);
+      else if (d.act === 'list') { listMark = null; openReview(null); }
       else if (d.act) {
         const b = allBags().find(x => x.key === reviewBag); if (!b) return;
         if (d.act === 'brew') brewFromBean(b.bean);
@@ -3929,8 +4033,93 @@
         else if (d.act === 'delete') deleteBean(b.bean);
       }
     });
-    // ── Analyze (v15.1) ──────────────────────────────────────────
-    // 1. STEADINESS: how closely cups of the same bean AND recipe repeat, in 4-week blocks
+    // ── Analyze: Marginals · Consistency · Taste (v15.2) ─────────
+    // 1. MARGINALS: what the cups themselves say each sensitivity cell should be. Least
+    // squares on outcome-corrected dose (at the TDS target) and bloom (at on-time contact),
+    // read only WITHIN each bean (bean means removed), with the same piecewise-linear shape
+    // as the assumed table. Bag age, agitate, extra and grinder are allowed for. A column
+    // the data can't separate from the ones before it is dropped, not guessed.
+    let anTab = 'marg', margFilter = {};
+    const SENS_KEYS = ['grind', 'water', 'contact'];
+    function margCups(f) {
+      const s = getSens(), def = getDefaultRecipe(), T = numOr(def.brewTarget) || 350, out = [];
+      allBags().filter(b => b.bean && bagMatch(b, f)).forEach(b => {
+        const first = Math.min(...b.brews.map(r => Date.parse(r.savedAt)).filter(t => !isNaN(t)));
+        b.brews.forEach(r => {
+          const g = sensLevel('grind', r, s), water = numOr(r.water), contact = numOr(r.contact), t = Date.parse(r.savedAt), size = (numOr(r.brewTarget) || T) / T;
+          if (brewRatingOf(r) === 0 || isNaN(g) || water == null || contact == null || isNaN(t) || Math.abs(size - 1) > 0.15) return;
+          const dose = numOr(r.dose), tds = numOr(r.tds);
+          out.push({ bag: b.key, grind: g, water, contact, ctrl: [(t - first) / 86400000, numOr(r.agitate) ?? 1, numOr(r.extra) ?? (numOr(def.extra) || 0), grinderOf(r) === 'EG1' ? 1 : 0],
+            dose: dose > 0 && tds > 0 ? dose * s.tdsTarget / tds : null, bloom: impliedBloom(r) });
+        });
+      });
+      return out;
+    }
+    // Weights of x on a row's levels: 1 at a level, shared between the two around it
+    function levelWeights(L, x) {
+      const w = L.map(() => 0), n = L.length;
+      if (x <= L[0]) w[0] = 1; else if (x >= L[n - 1]) w[n - 1] = 1;
+      else { let i = 1; while (L[i] < x) i++; w[i] = (x - L[i - 1]) / (L[i] - L[i - 1]); w[i - 1] = 1 - w[i]; }
+      return w;
+    }
+    // → { 'grind|9': { v, m (95% margin), beans }, … }; `step` enters grind as one straight slope ('grind|step')
+    function fitMarginals(cups, y, step) {
+      const s = getSens(), names = [], out = {};
+      SENS_KEYS.forEach(k => step && k === 'grind' ? names.push('grind|step') : s[k].levels.forEach(l => { if (l !== SENS_ANCHOR[k]) names.push(k + '|' + l); }));
+      const row = c => { const x = c.ctrl.slice(); SENS_KEYS.forEach(k => { if (step && k === 'grind') x.push(c.grind); else levelWeights(s[k].levels, c[k]).forEach((w, i) => { if (s[k].levels[i] !== SENS_ANCHOR[k]) x.push(w); }); }); x.push(c[y]); return x; };
+      const groups = new Map();
+      cups.filter(c => c[y] != null).forEach(c => groups.has(c.bag) ? groups.get(c.bag).push(row(c)) : groups.set(c.bag, [row(c)]));
+      const C = 4, p = C + names.length, M = Array.from({ length: p + 1 }, () => new Array(p + 1).fill(0)), beans = new Array(p).fill(0);
+      let n = 0, g = 0;
+      groups.forEach(rows => {
+        if (rows.length < 2) return;
+        n += rows.length; g++;
+        const m = rows[0].map((_, j) => mean(rows.map(r => r[j])));
+        for (let j = 0; j < p; j++) if (rows.some(r => Math.abs(r[j] - rows[0][j]) > 0.01)) beans[j]++;
+        rows.forEach(r => { const d = r.map((v, j) => v - m[j]); for (let i = 0; i <= p; i++) for (let j = 0; j <= p; j++) M[i][j] += d[i] * d[j]; });
+      });
+      const d0 = M.map((r, i) => r[i]), kept = [];
+      for (let k = 0; k < p; k++) {                       // sweep: betas land in the last column, the inverse in the block
+        const D = M[k][k];
+        if (d0[k] < 1e-6 || D < 1e-3 * d0[k]) continue;
+        kept.push(k);
+        for (let j = 0; j <= p; j++) M[k][j] /= D;
+        for (let i = 0; i <= p; i++) if (i !== k) { const B = M[i][k]; for (let j = 0; j <= p; j++) M[i][j] -= B * M[k][j]; M[i][k] = -B / D; }
+        M[k][k] = 1 / D;
+      }
+      const df = n - g - kept.length;
+      if (df < 5) return out;
+      const s2 = M[p][p] / df;
+      kept.filter(k => k >= C).forEach(k => out[names[k - C]] = { v: M[k][p], m: tCrit(df) * Math.sqrt(s2 * M[k][k]), beans: beans[k] });
+      return out;
+    }
+    function renderMarginals(el) {
+      const s = getSens(), cups = margCups(margFilter), nb = new Set(cups.map(c => c.bag)).size;
+      const fit = { dose: fitMarginals(cups, 'dose'), bloom: fitMarginals(cups, 'bloom') };
+      const signed = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+      const DEC = { dose: 1, bloom: 0 }, pm = (v, d) => '±' + Math.max(v, 10 ** -d).toFixed(d);
+      const one = { dose: fitMarginals(cups, 'dose', true)['grind|step'], bloom: fitMarginals(cups, 'bloom', true)['grind|step'] };
+      const L = s.grind.levels, per = k => (s.grind[k][L.length - 1] - s.grind[k][0]) / (L[L.length - 1] - L[0]);
+      const say = one.dose && one.bloom ? 'One step coarser takes ' + signed(one.dose.v, 1) + ' g of dose (' + pm(one.dose.m, 1) + ') and ' + signed(one.bloom.v, 0) + ' ml of bloom (' + pm(one.bloom.m, 0) + '), measured on ' +
+        plural(one.dose.beans, 'bean') + '. You assume about ' + signed(per('dose'), 1) + ' g and ' + signed(per('bloom'), 0) + ' ml.' : '';
+      const table = ({ key, fmt, rev }) => {
+        const idx = s[key].levels.map((_, i) => i); if (rev) idx.reverse();
+        const name = key === 'grind' ? 'EG1' : key === 'water' ? 'Temp' : 'Time';
+        return '<table class="mg"><tr><th>' + name + '</th>' + idx.map(i => '<th>' + (key === 'grind' ? +(s.grind.levels[i] - s.grindOffset).toFixed(1) : fmt(s[key].levels[i])) + '</th>').join('') + '</tr>' +
+          ['dose', 'bloom'].map(y => '<tr><td>' + (y === 'dose' ? 'Dose' : 'Bloom') + '</td>' + idx.map(i => {
+            const l = s[key].levels[i], a = s[key][y][i], e = fit[y][key + '|' + l];
+            if (l === SENS_ANCHOR[key]) return '<td><span class="zero">0</span></td>';
+            const hot = e && e.beans > 1 && Math.abs(e.v - a) > e.m;
+            return '<td><button type="button" data-sens="sens-' + key + '-' + i + '-' + y[0] + '">' + (+a.toFixed(DEC[y]) || 0).toString().replace('-', '−') + '</button><small' + (hot ? ' class="hot"' : '') + '>' +
+              (e ? signed(e.v, DEC[y]) + ' ' + pm(e.m, DEC[y]) : '–') + '</small></td>';
+          }).join('') + '</tr>').join('') + '</table>';
+      };
+      el.innerHTML = '<div class="plan-label">Measured from<i>' + plural(cups.length, 'cup') + ', ' + plural(nb, 'bean') + '</i></div>' + filterChips(margFilter) +
+        (say ? '<p class="an-say" style="padding-top:14px">' + say + '</p>' : '') + SENS_VARS.map(table).join('') +
+        '<p class="rv-foot">Large = what you assume (tap to change). Small = what your Black Magic cups show, with its margin of error. Amber means they disagree by more than that margin, on at least two beans. – means no cups to measure it.</p>';
+    }
+
+    // 2. STEADINESS: how closely cups of the same bean AND recipe repeat, in 4-week blocks
     // counted back from the newest cup. Each cup is read against the mean of its own
     // bean + recipe + block, after removing what its dose did to TDS and its bloom did to
     // time, so dialing in and switching beans don't count as inconsistency (raw Time Δ SD
@@ -3988,7 +4177,57 @@
           : '<p class="rv-empty">Needs a few more repeat cups of the same bean and recipe.</p>');
     }
 
-    // 2. COMPARE: two filters side by side. ± is the 95% margin on the difference (Welch);
+    // 3. TASTE. Bean★ averaged by any one thing. For grind and temp an average mostly says
+    // which COFFEES were good, so "kept" answers the real question: of the beans tried at
+    // more than one setting, how many ended with this one as their best recipe.
+    let tasteBy = 'country', tasteFilter = {};
+    const TASTE_BY = { country: 'Country', varietal: 'Varietal', process: 'Process', roaster: 'Roaster', grind: 'Grind', water: 'Temp' };
+    function tasteGroups(by, f) {
+      const s = getSens(), dial = by === 'grind', knob = dial || by === 'water', groups = new Map();
+      const near = r => { const v = dial ? eg1Dial(r, s.grindOffset) : numOr(r.water); return v == null ? null : Math.round(v); };
+      const at = (k, t) => groups.get(k) || groups.set(k, { k, t, stars: [], tried: 0, kept: 0 }).get(k);
+      const bags = allBags().filter(b => b.bean && b.counts && bagMatch(b, f));
+      bags.forEach(b => {
+        const best = knob ? (b[by] == null ? null : Math.round(b[by])) : lc(b[by]);
+        if (best === null || best === '') return;
+        const g = at(best, knob ? best + (dial ? '' : '°') : b[by]);
+        if (b.rating != null) g.stars.push(b.rating);
+        g.n = (g.n || 0) + 1;
+        if (!knob) return;
+        const tried = new Set(b.brews.filter(r => brewRatingOf(r) !== 0).map(near).filter(v => v != null)); tried.add(best);
+        if (tried.size > 1) tried.forEach(v => { const o = at(v, v + (dial ? '' : '°')); o.tried++; if (v === best) o.kept++; });
+      });
+      const list = [...groups.values()];
+      return { bags: bags.length, knob, list: knob ? list.sort((a, b) => a.k - b.k) : list.sort((a, b) => (mean(b.stars) ?? -1) - (mean(a.stars) ?? -1) || b.stars.length - a.stars.length) };
+    }
+    function renderTaste(el) {
+      const T = tasteGroups(tasteBy, tasteFilter), name = TASTE_BY[tasteBy].toLowerCase();
+      let say = '';
+      if (T.knob) {
+        const top = T.list.filter(g => g.tried > 2 && g.kept * 2 > g.tried).sort((a, b) => b.kept / b.tried - a.kept / a.tried || b.tried - a.tried)[0];
+        const tested = T.list.reduce((n, g) => n + g.kept, 0);
+        say = !tested ? 'No bean here was tried at more than one ' + name + ', so there is no preference to read.'
+          : plural(tested, 'bean') + (tested === 1 ? ' was' : ' were') + ' tried at more than one ' + name + '.' + (top ? ' You kept ' + top.t + ' most often: ' + top.kept + ' of the ' + top.tried + ' times you tried it.' : ' No clear favorite yet.');
+      } else {
+        const big = T.list.filter(g => g.stars.length >= 3), a = big[0], b = big[1];
+        if (a && b) {
+          const q = x => { const m = mean(x); return x.reduce((t, v) => t + (v - m) ** 2, 0) / (x.length - 1) / x.length; }, va = q(a.stars), vb = q(b.stars), d = mean(a.stars) - mean(b.stars);
+          const margin = va + vb ? tCrit((va + vb) ** 2 / (va * va / (a.stars.length - 1) + vb * vb / (b.stars.length - 1))) * Math.sqrt(va + vb) : 0;
+          say = 'With 3 or more bags each, ' + esc(a.t) + ' leads ' + esc(b.t) + ' by ' + d.toFixed(1) + (d > margin ? ', more than chance would usually give.' : ', which could easily be chance (±' + margin.toFixed(1) + ').');
+        } else say = 'Too few rated bags to call a favorite yet. It takes two groups of 3 or more.';
+      }
+      el.innerHTML = '<div class="plan-label">What scores best?<i>' + plural(T.bags, 'Black Magic bag') + '</i></div>' +
+        '<div class="an-group">' + Object.entries(TASTE_BY).map(([k, t]) => '<button type="button" class="rv-chip' + (tasteBy === k ? ' on' : '') + '" data-by="' + k + '" aria-pressed="' + (tasteBy === k) + '">' + t + '</button>').join('') + '</div>' +
+        '<div class="plan-label">Only these bags</div>' + filterChips(tasteFilter) +
+        (T.list.length ? '<p class="an-say" style="padding-top:14px">' + say + '</p><table class="an-rank"><tr><th>' + TASTE_BY[tasteBy] + (tasteBy === 'grind' ? ' (EG1)' : '') + '</th><th>' + (T.knob ? 'Best for' : 'Bags') + '</th><th>Bean★</th>' + (T.knob ? '<th>Kept</th>' : '') + '</tr>' +
+          T.list.map(g => '<tr><td>' + esc(g.t) + '</td><td>' + (T.knob || !g.n ? plural(g.n || 0, 'bag') : '<button type="button" class="an-link" data-group="' + esc(g.t) + '">' + plural(g.n, 'bag') + '</button>') + '</td><td class="s">' + fx(mean(g.stars), 1) + '</td>' +
+            (T.knob ? '<td>' + (g.tried ? g.kept + ' of ' + g.tried : '–') + '</td>' : '') + '</tr>').join('') + '</table>' +
+          '<p class="rv-foot">' + (T.knob ? 'Kept: of the beans tried here and at another ' + name + ', how many ended here as their best recipe. That is a fairer test than Bean★, which mostly reflects the coffee.' + (tasteBy === 'grind' ? ' Grinds are rounded to a whole step.' : '')
+            : 'Average Bean★, Black Magic bags only.') + '</p>'
+          : '<p class="rv-empty">No Black Magic bags match these filters.</p>');
+    }
+
+    // COMPARE: two filters side by side. ± is the 95% margin on the difference (Welch);
     // amber only when the difference is bigger than that.
     let cmp = null;
     const tCrit = df => 1.96 + 2.37 / df + 2.82 / (df * df) + 2.56 / (df * df * df);
@@ -4036,11 +4275,22 @@
         'Averages by bag. ± is the margin of error; amber means the difference is bigger than chance would usually give. Bloom and ★ come from Black Magic bags only.</p>' +
         notes(A, la) + notes(B, lb);
     }
-    function renderAnalyze() { renderSteady($('an-steady')); renderCompare($('an-compare')); }
+    function renderAnalyze() {
+      document.querySelectorAll('#an-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === anTab));
+      ['marg', 'steady', 'taste'].forEach(t => $('an-' + t).hidden = t !== anTab);
+      if (anTab === 'marg') renderMarginals($('an-marg'));
+      else if (anTab === 'steady') renderSteady($('an-steady'));
+      else { renderTaste($('an-rank')); renderCompare($('an-compare')); }
+    }
     $('screen-analyze').addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
-      if (d.filt) openFilter(d.filt, cmp[d.side], allBags().filter(b => b.counts), () => renderCompare($('an-compare')));
+      if (d.tab) { anTab = d.tab; renderAnalyze(); $('screen-analyze').scrollTop = 0; }
+      else if (d.sens) openEditor(d.sens);
+      else if (d.by) { tasteBy = d.by; renderTaste($('an-rank')); }
+      else if (d.group) { listFilter = Object.assign({}, tasteFilter, { [tasteBy]: d.group }); if (!listFilter.since) listFilter.since = sinceOptions().find(o => o[1] === 'Black Magic only')?.[0] || ''; openReview(null); }
+      else if (d.filt && !d.side) openFilter(d.filt, anTab === 'marg' ? margFilter : tasteFilter, allBags().filter(b => b.bean && b.counts), renderAnalyze);
+      else if (d.filt) openFilter(d.filt, cmp[d.side], allBags().filter(b => b.counts), () => renderCompare($('an-compare')));
       else if (d.see) { listFilter = Object.assign({}, cmp[d.see]); openReview(null); }
       else if (d.bag) openReview(d.bag);
     });
