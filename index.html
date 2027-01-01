@@ -57,7 +57,7 @@
       background: #fff;
       width: 100%;
       max-width: 440px;
-      min-height: 100dvh;
+      height: 100dvh;
       padding: max(12px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
@@ -67,19 +67,16 @@
       font-feature-settings: "tnum";
     }
 
-    /* ── Header ── */
-    .header {
-      text-align: center;
-      padding: 2px 0 10px;
-    }
-
-    .header h1 {
-      font-size: 23px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      color: rgba(235,235,245,0.7);   /* light grey, not full white */
-      line-height: 1.1;
-    }
+    /* ── Tabs (v15) ── same 37px the old title row took, so the brew screen keeps its
+       spacing. Amber = where you are. */
+    .tabs { display: flex; justify-content: space-between; flex: none; margin: 0 -20px; padding: 0 20px;
+      border-bottom: 0.5px solid var(--hairline); }
+    .tabs button { position: relative; background: none; border: none; font-family: inherit; font-size: 16px; line-height: 19px;
+      letter-spacing: -0.2px; color: var(--secondary); padding: 6px 0 10px; border-bottom: 2px solid transparent; cursor: pointer; }
+    .tabs button[aria-current] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    /* Backup overdue: a dot on Assume, where the backup button lives */
+    .tabs button.stale::after { content: ''; position: absolute; top: 4px; right: -7px; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent); }
 
     /* ── Stats Grid ── */
     .stats-grid {
@@ -477,22 +474,6 @@
        it doesn't shout; it turns full white once edited. (Brew note is always white.) */
     .notes-input.prefilled { color: var(--secondary); }
 
-    /* ── Header history button ── */
-    .header { position: relative; }
-    .history-btn {
-      position: absolute;
-      top: 0; right: 0;
-      background: none;
-      border: none;
-      font-size: 16px;
-      color: var(--accent);
-      cursor: pointer;
-      font-family: inherit;
-      font-weight: 400; letter-spacing: -0.2px;
-      padding: 4px 0;
-    }
-    .history-btn:active { opacity: 0.45; }
-
     /* ── Save button ── */
     .save-row {
       display: flex;
@@ -518,46 +499,6 @@
     .btn-save:active { transform: scale(0.97); opacity: 0.9; }
     .btn-save.saved { background: #fff; color: var(--ink); }
 
-    /* ── History overlay ── */
-    .history-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.25);
-      display: none;
-      justify-content: center;
-      z-index: 10;
-    }
-    .history-overlay.open { display: flex; }
-    .history-panel {
-      background: #fff;
-      width: 100%;
-      max-width: 390px;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      transform: translateX(100%);
-      transition: transform 0.25s ease;
-    }
-    .history-overlay.open .history-panel { transform: translateX(0); }
-    .history-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 20px 12px;   /* no border — matches the per-screen headers */
-    }
-    .history-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; flex: 1; text-align: center; color: rgba(235,235,245,0.7); }
-    /* Amber nav buttons in the Brew-History head (left "Brew" closes, right "Tools"). */
-    .hh-nav {
-      background: none; border: none; font-family: inherit; font-size: 16px;
-      color: var(--accent); cursor: pointer; font-weight: 400; letter-spacing: -0.2px;
-      padding: 4px 0; white-space: nowrap; flex: 0 0 auto;
-    }
-    .hh-nav:active { opacity: 0.45; }
-    .history-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 4px 0 24px;
-    }
     .history-empty {
       text-align: center;
       color: #bbb;
@@ -602,11 +543,6 @@
       padding: 0 20px 2px;
       font-size: 10px; font-weight: 600; letter-spacing: 0.07em;
       color: var(--tertiary);
-    }
-    .bh-sec {
-      padding: 18px 20px 5px;
-      font-size: 15px; font-weight: 600; color: var(--ink);
-      -webkit-user-select: none; user-select: none;
     }
     .brew-line {
       padding: 12px 20px;                           /* roomy rows = reliable taps */
@@ -693,20 +629,11 @@
       line-height: 13px;
       font-variant-numeric: tabular-nums;
     }
-    /* ── Screen nav toggle (top-left, mirrors history) ── */
-    .nav-btn {
-      position: absolute;
-      top: 0; left: 0;
-      background: none; border: none;
-      font-size: 16px; color: var(--accent);
-      cursor: pointer; font-family: inherit;
-      font-weight: 400; letter-spacing: -0.2px;
-      padding: 4px 0;
-    }
-    .nav-btn:active { opacity: 0.45; }
-
     /* ── Screens ── */
     .screen[hidden] { display: none; }
+    /* Every screen but Brew scrolls in place under the tabs, edge to edge */
+    .screen.scroll { flex: 1 1 auto; min-height: 0; margin: 0 -20px; padding: 0 20px 24px;
+      overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
     /* Gentle fade-in when a screen first renders (brew<->bean swap, launch).
        Opacity only — transform would make this a containing block for the fixed
        bottom sheets. The LEAVING screen must hide INSTANTLY (no `display` in the
@@ -811,13 +738,10 @@
     /* Negative side margins pull the list past the .app padding (20px) so cards
        use more of the screen width; with the card's own 12px padding the text
        sits 20px from the screen edge — aligned with the headers. */
-    .bean-list { margin: 12px -12px 0; display: flex; flex-direction: column; gap: 0;
-      max-height: calc(100dvh - 180px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-    #bean-form-view { max-height: calc(100dvh - 70px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .bean-list { margin: 12px -12px 0; display: flex; flex-direction: column; gap: 0; }
     /* Section header — matches the centered ROASTER NOTES label */
     .bean-section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
       color: #888; text-align: center; margin: 12px 0 2px; }
-    #bean-form-view .stats-grid { margin-bottom: 4px; }
     /* Quiet reference values, same rule as the brew grid: bright grey, amber only on
        a real signal. The bean's best grid lights amber where it DEVIATES from the
        Tools default ("what makes this bean special"); the Tools default IS the
@@ -827,7 +751,6 @@
     .best-grid .field.diff .fnum, .best-grid .field.diff .dash { color: var(--accent); }
 
     /* ── Tools screen ── */
-    .bean-list-top { display: flex; justify-content: flex-end; padding: 2px 0 0; }
     /* The TDS aim (the Tools target) rides inside the DEFAULT RECIPE section title,
        tappable like any field. */
     .def-title .field { display: inline-flex; width: auto; padding: 0 1px; vertical-align: baseline; }
@@ -852,8 +775,7 @@
        data (refined rarely, then stable for months), not per-cup signals. */
     .sens-grid .field .fnum, .sens-grid .field .dash { color: rgba(235,235,245,0.88); font-size: 14px; }
 
-    .tools-body { padding-top: 6px; overflow-y: auto; overflow-x: hidden;
-      max-height: calc(100dvh - 64px); -webkit-overflow-scrolling: touch; }
+    .past-count { margin-top: 10px; font-size: 11px; line-height: 15px; color: var(--tertiary); text-align: center; }
     .tools-body .stats-grid { margin-bottom: 2px; }
     .tools-data { display: flex; gap: 10px; margin: 6px 0 4px; }
     .tools-data-btn { flex: 1; padding: 11px 4px; background: #1C1C1E; color: var(--ink);
@@ -864,11 +786,6 @@
     .tools-version { margin: 28px 0 8px; text-align: center; font-size: 10px;
       font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
       color: var(--tertiary); white-space: pre-line; }
-    .bean-back {
-      background: none; border: none; font-family: inherit; font-size: 14px; color: var(--secondary);
-      padding: 6px 0 4px; cursor: pointer; align-self: flex-start;
-    }
-    .bean-back:active { color: var(--ink); }
     .brew-card.locked { opacity: 0.55; }
     .brew-card.holding { background: #f0f0f0; transition: background .15s; }
 
@@ -944,6 +861,97 @@
     }
     .ac-item.active, .ac-item:hover { background: #f0f0f0; }
 
+    /* ── Plan (v15) ── */
+    .plan-label { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+      line-height: 13px; color: var(--secondary); padding: 20px 0 8px; display: flex; justify-content: space-between; gap: 12px; }
+    .plan-label i { font-style: normal; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--tertiary); }
+    #screen-plan:not(.editing) .plan-edit, #screen-plan.editing .plan-new { display: none; }
+    #screen-plan input.bean-name { text-align: left; border: none; font-size: 21px; padding: 14px 0 4px; }
+    #screen-plan input.roaster { text-align: left; border: none; padding: 2px 0 12px; }
+    #screen-plan .bean-grid { border: solid var(--hairline); border-width: 0.5px 0; }
+    #screen-plan .bean-cell { text-align: left; padding: 9px 0 10px; border-width: 0.5px; min-width: 0; }
+    #screen-plan .bean-cell:nth-child(2n) { padding-left: 14px; }
+    #screen-plan .bean-cell .value-input { text-align: left; text-align-last: left; font-weight: 500; height: 20px; line-height: 20px; }
+    #screen-plan .bean-date::-webkit-date-and-time-value { text-align: left; }
+    #screen-plan .bags-vol { justify-content: flex-start; }
+    #screen-plan .text-field, #screen-plan .text-field .label, #screen-plan .text-field textarea { text-align: left; }
+    #screen-plan .text-field { border-width: 0.5px; }
+    .plan-more { display: block; background: none; border: none; font-family: inherit; font-size: 13px;
+      color: var(--secondary); padding: 11px 0; cursor: pointer; }
+    #screen-plan.editing .plan-more { display: none; }
+    #screen-plan.editing #plan-extra { margin-top: -0.5px; }
+
+    .plan-src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+    .plan-src button { background: #1C1C1E; color: var(--ink); border: 1px solid transparent; border-radius: 10px;
+      padding: 9px 8px 10px; text-align: left; font-family: inherit; min-width: 0; cursor: pointer; }
+    .plan-src button.on { border-color: var(--accent); }
+    .plan-src button:disabled { opacity: 0.4; cursor: default; }
+    .plan-src b { display: block; font-size: 13px; font-weight: 600; line-height: 17px; }
+    .plan-src span { display: block; font-size: 11px; line-height: 14px; margin-top: 2px; color: var(--secondary);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* New bean: five cells, flavor choices first */
+    #screen-plan:not(.editing) .best-grid { grid-template-columns: 1.25fr 1fr 1fr 1fr 1.25fr; }
+    #screen-plan:not(.editing) .best-grid .stat-cell { padding: 11px 2px 12px; }
+    #screen-plan:not(.editing) [data-c="grind"] { order: 1; }
+    #screen-plan:not(.editing) [data-c="water"] { order: 2; }
+    #screen-plan:not(.editing) [data-c="contact"] { order: 3; }
+    #screen-plan:not(.editing) [data-c="dose"] { order: 4; }
+    #screen-plan:not(.editing) [data-c="bloom"] { order: 5; }
+    .plan-why { font-size: 13px; line-height: 18px; color: var(--secondary); padding-top: 10px; }
+    .plan-why b { color: var(--ink); font-weight: 600; }
+    .plan-foot { display: flex; gap: 10px; padding-top: 22px; }
+    .plan-foot .btn-save { flex: 1; min-width: 0; padding: 14px 8px; font-size: 16px; }
+
+    /* ── Review (v15) + the bag rows it shares with Plan ── */
+    .rv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rv-chip { font-family: inherit; font-size: 12px; line-height: 16px; padding: 6px 10px; border-radius: 999px;
+      background: #1C1C1E; color: var(--secondary); border: 1px solid transparent; white-space: nowrap; cursor: pointer; }
+    .rv-chip.on { color: var(--accent); border-color: var(--accent); }
+    .rv-row { display: grid; grid-template-columns: minmax(0, 1fr) 46px 34px 30px 24px; column-gap: 8px; align-items: center; }
+    .rv-row .v { font-size: 12px; font-weight: 600; line-height: 17px; color: var(--secondary); text-align: right; white-space: nowrap; }
+    .rv-row .star { color: var(--accent); font-size: 13px; }
+    /* Line-heights pinned in px on the block that owns each line (the v10.8 rule) */
+    .rv-bag { display: block; width: 100%; background: none; border: none; border-bottom: 0.5px solid var(--hairline);
+      font-family: inherit; color: var(--ink); text-align: left; padding: 9px 0 10px; cursor: pointer; }
+    .rv-bag:active { background: rgba(235,235,245,0.06); }
+    .rv-main { display: block; min-width: 0; line-height: 17px; }
+    .rv-name { display: block; font-size: 14px; font-weight: 600; line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rv-sub { display: block; font-size: 11px; line-height: 13px; margin-top: 3px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rv-taste { display: block; font-size: 12px; line-height: 16px; margin-top: 5px; color: rgba(235,235,245,0.8); }
+    .rv-stick { position: sticky; top: 0; z-index: 2; background: #0B0B0C; padding-top: 12px; }
+    .rv-head { padding: 6px 0 2px; }
+    .rv-head > * { background: none; border: none; font-family: inherit; font-size: 10px; font-weight: 600; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--tertiary); text-align: right; padding: 7px 0; white-space: nowrap; }
+    .rv-head > *:first-child { text-align: left; }
+    .rv-head button { cursor: pointer; }
+    .rv-head .on { color: var(--ink); }
+    .rv-avg { padding: 5px 0 9px; border-bottom: 1px solid rgba(235,235,245,0.28); }
+    .rv-avg .rv-name, .rv-avg .v { color: var(--accent); font-size: 13px; }
+    .rv-avg .rv-name i { font-style: normal; font-weight: 500; }
+    .rv-foot { font-size: 11px; line-height: 15px; color: var(--tertiary); padding-top: 12px; }
+    .rv-empty { font-size: 14px; line-height: 20px; color: var(--secondary); padding: 22px 0; }
+    .rv-back { background: none; border: none; font-family: inherit; font-size: 14px; color: var(--accent); padding: 12px 0 6px; cursor: pointer; }
+    .rv-title { font-size: 19px; font-weight: 600; line-height: 24px; letter-spacing: -0.3px; }
+    .rv-meta { font-size: 12px; line-height: 16px; color: var(--secondary); margin-top: 3px; }
+    .rv-note { font-size: 14px; line-height: 20px; padding-top: 10px; }
+    .rv-acts { display: flex; gap: 8px; margin-top: 14px; }
+    .rv-acts .tools-data-btn { padding: 8px 4px; font-size: 14px; }
+    .rv-acts .tools-data-btn:disabled { opacity: 0.4; }
+    .rv-cmp { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .rv-cmp th { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--tertiary);
+      text-align: right; padding: 0 0 5px; white-space: nowrap; }
+    .rv-cmp td { font-size: 13px; font-weight: 600; text-align: right; padding: 8px 0; border-top: 0.5px solid var(--hairline); white-space: nowrap; }
+    .rv-cmp th:first-child, .rv-cmp td:first-child { text-align: left; }
+    .rv-cmp th:last-child, .rv-cmp td:last-child { padding-left: 9px; }
+    .rv-cmp .p td { color: var(--secondary); font-weight: 500; }
+    .rv-cmp .hot { color: var(--accent); }
+    #screen-review .bh-legend, #screen-review .brew-line, #screen-review .brew-sum { padding-left: 0; padding-right: 0; }
+    .filt-opts { max-height: 55dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .filt-opts button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: none;
+      border-bottom: 0.5px solid var(--hairline); font-family: inherit; font-size: 16px; color: var(--ink); text-align: left; padding: 12px 0; cursor: pointer; }
+    .filt-opts button.on { color: var(--accent); }
+    .filt-opts span { font-size: 13px; color: var(--tertiary); }
+
     /* ───────────────────────── Dark theme (default) ─────────────────────────
        "Black Magic" is a true-black app — dark is the only theme (applies
        unconditionally via `@media all`, regardless of the phone's setting).
@@ -966,14 +974,12 @@
          read as dividers (like an iOS grouped list on black). */
       .stats-grid .stat-cell, .bottom-stat, .sens-cell { background: #0B0B0C; }
 
-      /* Surfaces that were #fff → elevated dark. The Brew History panel matches the
-         screen background (it presents as a sibling screen since v3, not a sheet). */
+      /* Surfaces that were #fff → elevated dark. */
       .ed-sheet, .ac-list, .act-btn, .ed-big button,
       .ed-chips .chip, .btn-save.saved, .btn-save.secondary { background: #1C1C1E; }
-      .history-panel { background: #0B0B0C; }
       /* Overlays sit outside .app, so they don't inherit its light text colour —
          set it on the containers (covers the big sheet value, history heading). */
-      .ed-sheet, .history-panel { color: var(--ink); }
+      .ed-sheet { color: var(--ink); }
       .act-btn:disabled { background: #161617; }
 
       /* Emphasis fills that were the black --ink pill → amber accent */
@@ -1029,15 +1035,17 @@
 <body>
   <div class="app">
 
+   <!-- Five constant tabs (v15) — the only navigation; they take the old title row -->
+   <nav class="tabs" id="tabs" aria-label="Main">
+     <button type="button" data-tab="plan">Plan</button>
+     <button type="button" data-tab="brew">Brew</button>
+     <button type="button" data-tab="review">Review</button>
+     <button type="button" data-tab="analyze">Analyze</button>
+     <button type="button" data-tab="tools">Assume</button>
+   </nav>
+
    <!-- ══ BREW SCREEN ══ -->
    <section id="screen-brew" class="screen">
-
-    <!-- Header -->
-    <div class="header">
-      <button class="nav-btn" id="btn-to-bean">Bean</button>
-      <h1>Black Magic</h1>
-      <button class="history-btn" id="btn-history">History</button>
-    </div>
 
     <!-- Selected coffee (tap to choose a bean) -->
     <button class="bean-bar" id="bean-bar" type="button">
@@ -1170,123 +1178,117 @@
 
    </section>
 
-   <!-- ══ BEAN SCREEN ══ -->
-   <section id="screen-bean" class="screen" hidden>
-
-    <!-- Header -->
-    <div class="header">
-      <button class="nav-btn" id="btn-to-brew">Brew</button>
-      <h1 id="bean-title">Bean History</h1>
-      <button class="history-btn" id="btn-beanlist-tools" type="button">Tools</button>
-      <button class="history-btn" id="btn-to-beanlist" hidden>Beans</button>
-    </div>
-
-    <!-- List view (default): new-bean + backup pills on top, then beans newest-first.
-         Backup lives HERE (not just Tools) because this page is visited constantly —
-         the pill goes amber when the last backup is older than the threshold. -->
-    <div id="bean-list-view">
+   <!-- ══ COFFEE PICKER ══ (opened by the Brew screen's coffee bar) -->
+   <section id="screen-bean" class="screen scroll" hidden>
+      <!-- Backup lives HERE too (not just Assume): the pill goes amber when the last
+           backup is older than the threshold. -->
       <div class="bean-actions">
         <button class="tools-data-btn" id="btn-new-bean" type="button">＋ new bean</button>
         <button class="tools-data-btn" id="btn-backup-bean" type="button">backup</button>
       </div>
       <div class="bean-list" id="bean-list"></div>
-    </div>
+   </section>
 
-    <!-- Form view: create or edit a bean -->
-    <div id="bean-form-view" hidden>
+   <!-- ══ PLAN ══ a new bean + its first-cup recipe; the same form edits an existing
+        bean (.editing: opened from Review, swaps the recipe sources for the verdict) -->
+   <section id="screen-plan" class="screen scroll" hidden>
 
     <!-- Identity -->
-    <input class="bean-name" id="bean-name" type="text" placeholder="Bean name">
+    <input class="bean-name" id="bean-name" type="text" placeholder="Coffee" autocomplete="off">
     <div class="ac">
       <input class="roaster" id="bean-roaster" type="text" placeholder="Roaster" autocomplete="off">
     </div>
 
-    <!-- Origin (Country | Process · Region | Varietal) -->
+    <!-- What the peer search reads: Country | Process · Varietal (+ Roast Date) -->
     <div class="bean-grid">
       <div class="bean-cell">
         <span class="label">Country</span>
         <div class="ac">
-          <input class="value-input" id="bean-country" type="text" placeholder="—" autocomplete="off">
+          <input class="value-input" id="bean-country" type="text" placeholder="–" autocomplete="off">
         </div>
       </div>
       <div class="bean-cell">
         <span class="label">Process</span>
         <div class="ac">
-          <input class="value-input" id="bean-process" type="text" placeholder="—" autocomplete="off">
-        </div>
-      </div>
-      <div class="bean-cell">
-        <span class="label">Region</span>
-        <div class="ac">
-          <input class="value-input" id="bean-region" type="text" placeholder="—" autocomplete="off">
+          <input class="value-input" id="bean-process" type="text" placeholder="–" autocomplete="off">
         </div>
       </div>
       <div class="bean-cell">
         <span class="label">Varietal</span>
         <div class="ac">
-          <input class="value-input" id="bean-varietal" type="text" placeholder="—" autocomplete="off">
+          <input class="value-input" id="bean-varietal" type="text" placeholder="–" autocomplete="off">
         </div>
       </div>
-    </div>
-
-    <!-- Roast Date | Bags @ Size (# Bags and volume read as one) -->
-    <div class="bean-grid">
       <div class="bean-cell">
         <span class="label">Roast Date</span>
         <input class="value-input bean-date" id="bean-roast" type="date">
       </div>
-      <div class="bean-cell">
-        <span class="label">Bags @ Size</span>
-        <div class="bags-vol">
-          <button type="button" class="field bags-count" data-f="bean-bagcount"></button>
-          <input type="hidden" id="bean-bagcount">
-          <span class="bags-at">@</span>
-          <div class="ac bags-size">
-            <input class="value-input" id="bean-bagsize" type="text" placeholder="250g" autocomplete="off">
+    </div>
+
+    <button type="button" class="plan-more" id="plan-more" aria-expanded="false">Region, bags, roaster notes ›</button>
+    <div id="plan-extra" hidden>
+      <div class="bean-grid">
+        <div class="bean-cell">
+          <span class="label">Region</span>
+          <div class="ac">
+            <input class="value-input" id="bean-region" type="text" placeholder="–" autocomplete="off">
+          </div>
+        </div>
+        <div class="bean-cell">
+          <span class="label">Bags @ Size</span>
+          <div class="bags-vol">
+            <button type="button" class="field bags-count" data-f="bean-bagcount"></button>
+            <input type="hidden" id="bean-bagcount">
+            <span class="bags-at">@</span>
+            <div class="ac bags-size">
+              <input class="value-input" id="bean-bagsize" type="text" placeholder="250g" autocomplete="off">
+            </div>
           </div>
         </div>
       </div>
+      <div class="text-field">
+        <span class="label">Roaster Notes</span>
+        <textarea id="bean-rnotes" rows="1" placeholder="From the bag…"></textarea>
+      </div>
     </div>
 
-    <!-- Roaster's printed notes (from the bag) -->
-    <div class="text-field">
-      <span class="label">Roaster Notes</span>
-      <textarea id="bean-rnotes" rows="1" placeholder="From the bag…"></textarea>
-    </div>
-
-    <!-- Best recipe (seeded with defaults; evolves when a cup is saved as best; amber values = editable) -->
-    <div class="bean-section-label">Best recipe</div>
+    <!-- Recipe: for a new bean, three sources to start from; then the editable cells.
+         A new bean shows the five that matter for cup 1 (the rest follow the source). -->
+    <div class="plan-label" id="plan-recipe-label">First cup recipe</div>
+    <div class="plan-src plan-new" id="plan-src"></div>
     <div class="stats-grid best-grid">
-      <div class="stat-cell"><span class="label">Dose</span>
+      <div class="stat-cell" data-c="dose"><span class="label">Dose</span>
         <button type="button" class="field" data-f="best-dose"></button>
         <input type="hidden" id="best-dose"></div>
-      <div class="stat-cell"><span class="label">Grind</span>
+      <div class="stat-cell" data-c="grind"><span class="label">Grind</span>
         <button type="button" class="field" data-f="best-grindx"></button>
         <input type="hidden" id="best-grind">
         <input type="hidden" id="best-grinder"></div>
-      <div class="stat-cell"><span class="label">Agitate</span>
+      <div class="stat-cell plan-edit"><span class="label">Agitate</span>
         <button type="button" class="field" data-f="best-agitate"></button>
         <input type="hidden" id="best-agitate"></div>
-      <div class="stat-cell"><span class="label">Contact</span>
+      <div class="stat-cell" data-c="contact"><span class="label">Contact</span>
         <button type="button" class="field" data-f="best-contact"></button>
         <input type="hidden" id="best-contact"></div>
-      <div class="stat-cell"><span class="label">Water</span>
+      <div class="stat-cell" data-c="water"><span class="label">Water</span>
         <button type="button" class="field" data-f="best-water"></button>
         <input type="hidden" id="best-water"></div>
-      <div class="stat-cell"><span class="label">Bloom+X</span>
+      <div class="stat-cell" data-c="bloom"><span class="label">Bloom+X</span>
         <button type="button" class="field" data-f="best-bloomx"></button>
         <input type="hidden" id="best-bloom">
         <input type="hidden" id="best-extra"></div>
-      <div class="stat-cell"><span class="label">Pour Δ</span>
+      <div class="stat-cell plan-edit"><span class="label">Pour Δ</span>
         <button type="button" class="field" data-f="best-decay"></button>
         <input type="hidden" id="best-decay"></div>
-      <div class="stat-cell"><span class="label">Target</span>
+      <div class="stat-cell plan-edit"><span class="label">Target</span>
         <button type="button" class="field" data-f="best-target"></button>
         <input type="hidden" id="best-target"></div>
     </div>
+    <p class="plan-why plan-new" id="plan-why"></p>
+    <div class="plan-new" id="plan-peers"></div>
 
     <!-- Your verdict: Bean★ + TDS aim + the evolving tasting note (all live on the bean) -->
-    <div class="verdict-row">
+    <div class="verdict-row plan-edit">
       <div class="verdict-rating">
         <span class="label">TDS Aim</span>
         <button type="button" class="field vr-aim-field" data-f="best-tds-aim"></button>
@@ -1301,32 +1303,29 @@
       </div>
     </div>
 
-    <!-- Save -->
-    <div class="save-row">
-      <button class="btn-save" id="btn-save-bean">save bean</button>
+    <div class="plan-foot plan-new">
+      <button type="button" class="btn-save secondary" id="btn-save-bean">save bean</button>
+      <button type="button" class="btn-save" id="btn-save-brew">save &amp; brew</button>
     </div>
-
-    </div><!-- /bean-form-view -->
+    <div class="plan-foot plan-edit">
+      <button type="button" class="btn-save secondary" id="btn-cancel-bean">cancel</button>
+      <button type="button" class="btn-save" id="btn-update-bean">update bean</button>
+    </div>
 
    </section>
 
-   <!-- ══ TOOLS SCREEN ══ -->
-   <section id="screen-tools" class="screen" hidden>
-    <div class="header">
-      <button class="nav-btn" id="btn-tools-back">Brew</button>
-      <h1>Tools</h1>
-      <button class="history-btn" id="btn-tools-bean">Bean</button>
-    </div>
+   <!-- ══ REVIEW ══ every bag (filter + sort + typical line) → one bean against its
+        peers, with its cups. Rendered by renderReview(). -->
+   <section id="screen-review" class="screen scroll" hidden></section>
 
+   <!-- ══ ANALYZE ══ -->
+   <section id="screen-analyze" class="screen scroll" hidden>
+     <p class="rv-empty">Not built yet. Planned: how consistent your recent cups are, and one group of beans against another.</p>
+   </section>
+
+   <!-- ══ ASSUME ══ (ids keep the old "tools" name) -->
+   <section id="screen-tools" class="screen scroll" hidden>
     <div class="tools-body">
-      <!-- Data — pill row at the top -->
-      <div class="tools-data">
-        <button class="tools-data-btn" id="btn-export" type="button">export</button>
-        <button class="tools-data-btn" id="btn-backup" type="button">backup</button>
-        <button class="tools-data-btn" id="btn-restore" type="button">restore</button>
-        <input type="file" id="restore-file" accept="application/json,.json" hidden>
-      </div>
-
       <!-- Default recipe — seeds every new bean. The TDS aim (Tools target) rides in
            the title, tappable like any field. -->
       <div class="bean-section-label def-title">Default recipe (TDS aim = <button type="button" class="field" data-f="sens-tds"></button>)<input type="hidden" id="sens-tds"></div>
@@ -1376,27 +1375,26 @@
       <div class="bean-section-label sens-label def-title">Marginal sensitivities (EG0 = EG1 + <button type="button" class="field" data-f="grind-offset"></button>)<input type="hidden" id="grind-offset"></div>
       <div id="sens-tables"></div>
 
+      <!-- Data. Restore also accepts the past-bags file (summaries of the bags brewed
+           before Black Magic); that one only adds to Review/Plan, it replaces nothing else. -->
+      <div class="bean-section-label sens-label">Your data</div>
+      <div class="tools-data">
+        <button class="tools-data-btn" id="btn-export" type="button">export</button>
+        <button class="tools-data-btn" id="btn-backup" type="button">backup</button>
+        <button class="tools-data-btn" id="btn-restore" type="button">restore</button>
+        <input type="file" id="restore-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="past-count" id="past-count"></p>
+
       <!-- Build stamp — the definitive "which version is this phone running?"
            answer (CDN/SW staleness debugging). Keep in sync with sw.js CACHE.
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v14.2 · cache v83</div>
+      <div class="tools-version" id="tools-version">v15 · cache v84</div>
     </div>
    </section>
 
-  </div>
-
-  <!-- History overlay -->
-  <div class="history-overlay" id="history-overlay">
-    <div class="history-panel">
-      <div class="history-head">
-        <button class="hh-nav" id="btn-history-back">Brew</button>
-        <h2 id="history-title">Brew History</h2>
-        <button class="hh-nav" id="btn-history-tools">Tools</button>
-      </div>
-      <div class="history-list" id="history-list"></div>
-    </div>
   </div>
 
   <!-- Tap-to-edit sheet -->
@@ -1413,18 +1411,13 @@
     <button type="button" class="ed-done" id="ed-done">Done</button>
   </div></div>
 
-  <!-- Bean action sheet (hold a bean → Edit / Export) -->
-  <div class="ed-bg" id="bean-act-bg"><div class="ed-sheet">
-    <h3 id="bean-act-title">Bean</h3>
-    <div class="act-btns">
-      <button type="button" class="act-btn" id="bean-act-brew">Brew</button>
-      <button type="button" class="act-btn" id="bean-act-edit">Edit</button>
-      <button type="button" class="act-btn danger" id="bean-act-delete">Delete</button>
-    </div>
-    <button type="button" class="ed-type" id="bean-act-cancel">Cancel</button>
+  <!-- Filter sheet (Review) -->
+  <div class="ed-bg" id="filt-bg"><div class="ed-sheet">
+    <h3 id="filt-title">Country</h3>
+    <div class="filt-opts" id="filt-opts"></div>
   </div></div>
 
-  <!-- Brew action sheet (tap a brew in History → Brew / Edit / Delete) -->
+  <!-- Brew action sheet (tap a cup in Review → Brew / Edit / Delete) -->
   <div class="ed-bg" id="brew-act-bg"><div class="ed-sheet">
     <h3 id="brew-act-title">Brew</h3>
     <div class="act-btns">
@@ -2759,28 +2752,14 @@
       return out;
     }
 
-    function renderHistory() {
-      const list = $('history-list');
-      // v11: grouped by RECIPE, not chronology or rating. Per bean (most recently
-      // brewed bag first): the BEST recipe's group first (summary tag ★ + amber
-      // deviation token / "standard"), then other recipes by observation count
-      // (a recipe with ≥3 cups earns a summary line; the best always has one),
-      // then every ≤2-cup recipe in one unsummarized pile, ignored (0) cups last
-      // and dimmed. Summary line = the decayed cohort estimate of dose & bloom
-      // for that recipe, printed IN the dose*/blm* columns — two summary lines
-      // read against each other are a live marginal-sensitivity check.
-      const brews = getBrews();
-      const beanKey = r => String(r.beanId || 'x' + (r.beanName || ''));
-      const recency = {};
-      brews.forEach(r => {
-        const k = beanKey(r);
-        if (!recency[k] || (r.savedAt || '') > recency[k]) recency[k] = r.savedAt || '';
-      });
-      list.innerHTML = '';
-      if (!brews.length) {
-        list.innerHTML = '<div class="history-empty">No saved brews yet.</div>';
-        return;
-      }
+    // One bean's cups (v11 grouping), appended to `list`: the BEST recipe's group first
+    // (summary tag ★ + amber deviation token / "standard"), then other recipes by
+    // observation count (a recipe with ≥3 cups earns a summary line; the best always
+    // has one), then every ≤2-cup recipe in one unsummarized pile, ignored (0) cups
+    // last and dimmed. Summary line = the decayed cohort estimate of dose & bloom for
+    // that recipe, printed IN the dose*/blm* columns — two summary lines read against
+    // each other are a live marginal-sensitivity check.
+    function renderCups(list, beanBrews) {
       const defRec = getDefaultRecipe();     // baseline for the ★ line, computed once
       // Blank extra / TDS aim on an old cup means the Tools default, as in recipeSig
       const filled = r => Object.assign({}, r,
@@ -2826,105 +2805,77 @@
         return line;
       };
 
-      // Group brews per bean, per recipe signature.
-      const byBean = new Map();
-      brews.forEach(r => {
-        const k = beanKey(r);
-        if (!byBean.has(k)) byBean.set(k, []);
-        byBean.get(k).push(r);
+      const legend = document.createElement('div');
+      legend.className = 'bh-legend bl-grid';
+      legend.innerHTML = LEGEND;
+      list.appendChild(legend);
+
+      const live = beanBrews[0].beanId ? liveBean(beanBrews[0].beanId) : null;
+      const base = live ? beanToRecipe(live) : defRec;   // rows read against the bean's best
+      const bestSig = live ? recipeSig(base) : null;
+      const groups = new Map();          // sig → rated cups (ignores held aside)
+      const ignored = [];
+      beanBrews.forEach(r => {
+        if (brewRatingOf(r) === 0) { ignored.push(r); return; }
+        const s = recipeSig(r);
+        if (!groups.has(s)) groups.set(s, []);
+        groups.get(s).push(r);
       });
-      const beanOrder = [...byBean.keys()].sort((a, b) =>
-        recency[b].localeCompare(recency[a]) || a.localeCompare(b));
-
-      beanOrder.forEach(k => {
-        const beanBrews = byBean.get(k);
-        const h = document.createElement('div');
-        h.className = 'bh-sec';
-        h.textContent = brewIdentity(beanBrews[0]).brewName || 'Untitled brew';
-        list.appendChild(h);
-        const legend = document.createElement('div');
-        legend.className = 'bh-legend bl-grid';
-        legend.innerHTML = LEGEND;
-        list.appendChild(legend);
-
-        const live = beanBrews[0].beanId ? liveBean(beanBrews[0].beanId) : null;
-        const base = live ? beanToRecipe(live) : defRec;   // rows read against the bean's best
-        const bestSig = live ? recipeSig(base) : null;
-        const groups = new Map();          // sig → rated cups (ignores held aside)
-        const ignored = [];
-        beanBrews.forEach(r => {
-          if (brewRatingOf(r) === 0) { ignored.push(r); return; }
-          const s = recipeSig(r);
-          if (!groups.has(s)) groups.set(s, []);
-          groups.get(s).push(r);
+      const newestFirst = a => a.sort((x, y) => String(y.savedAt).localeCompare(String(x.savedAt)));
+      // Within a recipe group: technique token first (v12.2 — same-technique cups
+      // sit together so their spread reads by eye), tokens ordered by CUP COUNT
+      // desc (the most-brewed variant is the one of interest; ties → newest cup),
+      // untokened cups last; then newest first. Groups with no tokens sort as before.
+      const techOf = r => { const m = /^\s*\*([^*]{1,8})\*/.exec(r.brewNote || ''); return m ? m[1].trim() : ''; };
+      const byTechThenDate = a => {
+        const cnt = new Map(), latest = new Map();
+        a.forEach(r => { const t = techOf(r); if (!t) return;
+          cnt.set(t, (cnt.get(t) || 0) + 1);
+          if (!latest.has(t) || String(r.savedAt) > latest.get(t)) latest.set(t, String(r.savedAt)); });
+        return a.sort((x, y) => {
+          const tx = techOf(x), ty = techOf(y);
+          if (tx !== ty) {
+            if (!tx) return 1; if (!ty) return -1;
+            return (cnt.get(ty) - cnt.get(tx)) || latest.get(ty).localeCompare(latest.get(tx)) || tx.localeCompare(ty);
+          }
+          return String(y.savedAt).localeCompare(String(x.savedAt));
         });
-        const newestFirst = a => a.sort((x, y) => String(y.savedAt).localeCompare(String(x.savedAt)));
-        // Within a recipe group: technique token first (v12.2 — same-technique cups
-        // sit together so their spread reads by eye), tokens ordered by CUP COUNT
-        // desc (the most-brewed variant is the one of interest; ties → newest cup),
-        // untokened cups last; then newest first. Groups with no tokens sort as before.
-        const techOf = r => { const m = /^\s*\*([^*]{1,8})\*/.exec(r.brewNote || ''); return m ? m[1].trim() : ''; };
-        const byTechThenDate = a => {
-          const cnt = new Map(), latest = new Map();
-          a.forEach(r => { const t = techOf(r); if (!t) return;
-            cnt.set(t, (cnt.get(t) || 0) + 1);
-            if (!latest.has(t) || String(r.savedAt) > latest.get(t)) latest.set(t, String(r.savedAt)); });
-          return a.sort((x, y) => {
-            const tx = techOf(x), ty = techOf(y);
-            if (tx !== ty) {
-              if (!tx) return 1; if (!ty) return -1;
-              return (cnt.get(ty) - cnt.get(tx)) || latest.get(ty).localeCompare(latest.get(tx)) || tx.localeCompare(ty);
-            }
-            return String(y.savedAt).localeCompare(String(x.savedAt));
-          });
-        };
-        const sigOrder = [...groups.keys()].sort((a, b) => {
-          if (a === bestSig) return -1;
-          if (b === bestSig) return 1;
-          return groups.get(b).length - groups.get(a).length ||
-            String(groups.get(b)[0].savedAt).localeCompare(String(groups.get(a)[0].savedAt));
-        });
+      };
+      const sigOrder = [...groups.keys()].sort((a, b) => {
+        if (a === bestSig) return -1;
+        if (b === bestSig) return 1;
+        return groups.get(b).length - groups.get(a).length ||
+          String(groups.get(b)[0].savedAt).localeCompare(String(groups.get(a)[0].savedAt));
+      });
 
-        const endGroup = () => { const last = list.lastElementChild;
-          if (last && last.classList.contains('brew-line')) last.classList.add('tier-end'); };
-        const pile = [];                   // ≤2-cup recipes merge into one group
-        sigOrder.forEach(sig => {
-          const cups = byTechThenDate(groups.get(sig));
-          const isBest = sig === bestSig;
-          if (!isBest && cups.length < 3) { pile.push(...cups); return; }
-          // Summary: best recipe shows the bean's stored estimate (single source
-          // of truth); testing recipes estimate their own cohort the same way.
-          const est = isBest
-            ? { dose: parseFloat(live.bestDose), bloom: parseFloat(live.bestBloom) }
-            : estimateCohort(cups);
-          const deltas = compactDeltas(filled(cups[0]), isBest ? defRec : base);
-          const tok = deltas.length ? deltas.join(' ') : 'standard';
-          const sum = document.createElement('div');
-          sum.className = 'brew-sum bl-grid';
-          sum.innerHTML =
-            '<span class="bs-tag' + (isBest ? ' best' : '') + '">' + (isBest ? '★ ' : '') + esc(tok) + '</span>' +
-            '<span class="bs-val">' + (est.dose == null || isNaN(est.dose) ? '–' : esc((+est.dose).toFixed(1))) + '</span>' +
-            '<span class="bs-val">' + (est.bloom == null || isNaN(est.bloom) ? '–' : esc(String(Math.round(est.bloom)))) + '</span>' +
-            '<span class="bl-dev"></span>';
-          list.appendChild(sum);
-          cups.forEach(r => list.appendChild(makeLine(r, false, base)));
-          endGroup();
-        });
-        newestFirst(pile).forEach(r => list.appendChild(makeLine(r, false, base)));
-        newestFirst(ignored).forEach(r => list.appendChild(makeLine(r, true, base)));
+      const endGroup = () => { const last = list.lastElementChild;
+        if (last && last.classList.contains('brew-line')) last.classList.add('tier-end'); };
+      const pile = [];                   // ≤2-cup recipes merge into one group
+      sigOrder.forEach(sig => {
+        const cups = byTechThenDate(groups.get(sig));
+        const isBest = sig === bestSig;
+        if (!isBest && cups.length < 3) { pile.push(...cups); return; }
+        // Summary: best recipe shows the bean's stored estimate (single source
+        // of truth); testing recipes estimate their own cohort the same way.
+        const est = isBest
+          ? { dose: parseFloat(live.bestDose), bloom: parseFloat(live.bestBloom) }
+          : estimateCohort(cups);
+        const deltas = compactDeltas(filled(cups[0]), isBest ? defRec : base);
+        const tok = deltas.length ? deltas.join(' ') : 'standard';
+        const sum = document.createElement('div');
+        sum.className = 'brew-sum bl-grid';
+        sum.innerHTML =
+          '<span class="bs-tag' + (isBest ? ' best' : '') + '">' + (isBest ? '★ ' : '') + esc(tok) + '</span>' +
+          '<span class="bs-val">' + (est.dose == null || isNaN(est.dose) ? '–' : esc((+est.dose).toFixed(1))) + '</span>' +
+          '<span class="bs-val">' + (est.bloom == null || isNaN(est.bloom) ? '–' : esc(String(Math.round(est.bloom)))) + '</span>' +
+          '<span class="bl-dev"></span>';
+        list.appendChild(sum);
+        cups.forEach(r => list.appendChild(makeLine(r, false, base)));
         endGroup();
       });
-    }
-
-    let shownData = 'brews';   // dataset the export button writes (beans now export per-bean)
-    function openHistory() {
-      shownData = 'brews';
-      $('history-title').textContent = 'Brew History';
-      renderHistory();
-      $('history-overlay').classList.add('open');
-    }
-    function closeHistory() {
-      $('history-overlay').classList.remove('open');
+      newestFirst(pile).forEach(r => list.appendChild(makeLine(r, false, base)));
+      newestFirst(ignored).forEach(r => list.appendChild(makeLine(r, true, base)));
+      endGroup();
     }
 
     // Clear the brew tab for the next cup — timer + TIME/TDS/Rating — while
@@ -2968,10 +2919,10 @@
         }
         exitBrewEdit();
         // Side trip done — restore the cup we were brewing (untouched), then
-        // return to the Brew History list (where the edit was launched from).
+        // return to Review (where the edit was launched from).
         if (preEditState) { restoreBrewState(preEditState); preEditState = null; saveDraft(); }
         else clearForNextBrew();
-        openHistory();
+        showScreen('review');
         return;
       }
       brews.push(collectRecord());
@@ -3031,7 +2982,7 @@
     }
 
     function enterBrewEdit(r) {
-      preEditState = captureBrewState();   // remember the cup we're brewing
+      if (!editingBrewId) preEditState = captureBrewState();   // remember the cup we're brewing (not a half-made edit)
       editingBrewId = r.id;           // set first so applyRecord's saveDraft() no-ops
       applyRecord(r);                 // loads every field; sets loadedFromHistory = true
       updateRecipeHighlights();       // recipe loaded via direct .value = → re-flag deviations
@@ -3042,9 +2993,9 @@
       $('btn-save').hidden = true;
       $('edit-actions').hidden = false;
       $('screen-brew').classList.add('editing');   // hides the dial — record fix, not a live cup
-      growNotes();   // re-measure AFTER the dial hides + the cancel/save row appears
       clearTimeout(draftTimer); clearDraft();   // cancel any pending write + drop the saved draft
-      closeHistory();
+      showScreen('brew');
+      growNotes();   // re-measure AFTER the dial hides + the cancel/save row appears
     }
     function exitBrewEdit() {
       editingBrewId = null;
@@ -3084,7 +3035,7 @@
       autoSuggestDoseBloom();
 
       saveDraft();
-      closeBrewActions(); closeBeanActions(); closeHistory();
+      closeBrewActions();
       showScreen('brew');
       growNotes();   // size notes AFTER the brew screen is visible — a hidden textarea
                      // measures 0 and would collapse the Bean note to one line.
@@ -3133,7 +3084,7 @@
       closeBrewActions();
       setBrews(getBrews().filter(b => b.id !== r.id));
       recomputeBeanEstimate(r.beanId);   // a botched cup leaves the cohort with it
-      renderHistory();
+      renderReview(true);
     });
     $('brew-act-cancel').addEventListener('click', closeBrewActions);
     $('brew-act-bg').addEventListener('click', e => { if (e.target.id === 'brew-act-bg') closeBrewActions(); });
@@ -3141,15 +3092,9 @@
       exitBrewEdit();
       if (preEditState) { restoreBrewState(preEditState); preEditState = null; saveDraft(); }
       else clearForNextBrew();
-      openHistory();   // back to the Brew History list (edit was launched from there)
+      showScreen('review');   // edit was launched from there
     });
     $('btn-edit-save').addEventListener('click', saveBrew);
-
-    $('btn-history').addEventListener('click', openHistory);
-    $('btn-history-back').addEventListener('click', closeHistory);   // left "Brew" closes the overlay
-    $('history-overlay').addEventListener('click', e => {
-      if (e.target === $('history-overlay')) closeHistory();
-    });
 
     // ── CSV export (headers match the spreadsheet; units converted on the way out) ──
     function csvCell(v) {
@@ -3249,16 +3194,17 @@
       return isNaN(t) || (Date.now() - t) > BACKUP_STALE_DAYS * 86400000;
     }
     function updateBackupPill() {
-      const btn = document.getElementById('btn-backup-bean');
-      if (btn) btn.classList.toggle('stale', backupStale());
+      const stale = backupStale();
+      ['btn-backup-bean', 'btn-backup'].forEach(id => $(id).classList.toggle('stale', stale));
+      document.querySelector('#tabs [data-tab="tools"]').classList.toggle('stale', stale);   // dot on Assume
     }
     function stampBackup() {
       localStorage.setItem(BACKUP_KEY, new Date().toISOString());
       updateBackupPill();
     }
     function exportJSON() {
-      const data = { app: 'black-magic', version: 2, exportedAt: new Date().toISOString(),
-        beans: getBeans(), brews: getBrews(),
+      const data = { app: 'black-magic', version: 3, exportedAt: new Date().toISOString(),
+        beans: getBeans(), brews: getBrews(), past: getPast(),
         settings: { defaultRecipe: getDefaultRecipe(), sens: getSens() } };
       // Dated filename → "Save to Files" accumulates a versioned archive instead
       // of overwriting one file (also what Claude-side analysis reads).
@@ -3271,11 +3217,18 @@
     function importJSON(text) {
       let data;
       try { data = JSON.parse(text); } catch (_) { alert('That doesn’t look like a Black Magic backup file.'); return; }
+      if (data && data.kind === 'past-bags' && Array.isArray(data.bags)) {
+        if (!confirm('Load ' + data.bags.length + ' past bags? They show in Review and Plan. Your beans and brews are not touched.')) return;
+        setPast(data.bags);
+        showPastCount();
+        return;
+      }
       if (!data || !Array.isArray(data.beans) || !Array.isArray(data.brews)) {
         alert('That doesn’t look like a Black Magic backup file.'); return;
       }
       if (!confirm('Restore ' + data.beans.length + ' beans and ' + data.brews.length + ' brews? This REPLACES all current data on this device.')) return;
       setBeans(data.beans); setBrews(data.brews);
+      if (Array.isArray(data.past)) setPast(data.past);   // v3; an older backup leaves the loaded past bags alone
       if (data.settings) {   // v2 backups carry Tools settings too (old backups may
         // also carry a `sound` block — obsolete since v11, silently ignored)
         if (data.settings.defaultRecipe) localStorage.setItem(DEFAULT_RECIPE_KEY, JSON.stringify(data.settings.defaultRecipe));
@@ -3359,23 +3312,32 @@
       probe.remove();
     });
 
-    // ── Screen navigation (BREW ⇄ BEAN) ──────────────────────────
+    // ── Screen navigation ────────────────────────────────────────
+    // Five tabs. 'bean' is the coffee picker behind the Brew screen's coffee bar, so it
+    // keeps the Brew tab lit. Leaving Plan mid-edit cancels the edit; a half-entered NEW
+    // bean stays put until it is saved.
     let currentScreen = 'brew';
+    const SCREENS = ['plan', 'brew', 'bean', 'review', 'analyze', 'tools'];
     function showScreen(name) {
+      if (currentScreen === 'plan' && name !== 'plan' && editingBeanId) endBeanEdit();
+      if (currentScreen === 'review') reviewY = $('screen-review').scrollTop;
       currentScreen = name;
-      $('screen-brew').hidden = (name !== 'brew');
-      $('screen-bean').hidden = (name !== 'bean');
-      $('screen-tools').hidden = (name !== 'tools');
-      if (name === 'bean') showBeanList();
-      if (name === 'tools') loadDefaultRecipeFields();
+      SCREENS.forEach(n => $('screen-' + n).hidden = n !== name);
+      const tab = name === 'bean' ? 'brew' : name;
+      document.querySelectorAll('#tabs button').forEach(b =>
+        b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+      if (name === 'bean')   { renderBeanList(); updateBackupPill(); }
+      if (name === 'tools')  { loadDefaultRecipeFields(); showPastCount(); }
+      if (name === 'review') renderReview(true);
+      if (name === 'plan')   openPlan();
     }
-    $('btn-to-bean').addEventListener('click', () => { beanPickMode = 'manage'; showScreen('bean'); });
-    $('btn-to-brew').addEventListener('click', () => { editingBeanId = null; clearBeanForm(); showScreen('brew'); });
-    // Tools: reached from the History overlay header and the bean-list page; Done → brew.
-    $('btn-tools-back').addEventListener('click', () => showScreen('brew'));   // left "Brew"
-    $('btn-tools-bean').addEventListener('click', () => { beanPickMode = 'manage'; showScreen('bean'); });   // right "Bean"
-    $('btn-history-tools').addEventListener('click', () => { $('history-overlay').classList.remove('open'); showScreen('tools'); });
-    $('btn-beanlist-tools').addEventListener('click', () => showScreen('tools'));
+    $('tabs').addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      // Review again = back to the full list; coming from elsewhere keeps your place
+      if (t.dataset.tab === 'review' && currentScreen === 'review') { openReview(null); return; }
+      showScreen(t.dataset.tab);
+      if (t.dataset.tab === 'brew') growNotes();
+    });
 
     // ── Beans (localStorage) ─────────────────────────────────────
     const BEANS_KEY = 'blackmagic.beans';
@@ -3433,7 +3395,7 @@
     // — including unused seeds — follow alphabetically.
     function optionsFor(field, seed) {
       const counts = new Map();
-      getBeans().forEach(b => {
+      getBeans().concat(getPast()).forEach(b => {
         const v = (b[field] || '').trim();
         if (v) counts.set(v, (counts.get(v) || 0) + 1);
       });
@@ -3457,6 +3419,7 @@
       let active = -1;
       const items = () => [...list.querySelectorAll('.ac-item')];
       const hide = () => { list.hidden = true; };
+      const pick = v => { input.value = v; hide(); input.dispatchEvent(new Event('change', { bubbles: true })); };
       function show(all) {
         // On focus (all=true) show the full list — even when the field is
         // pre-filled (edit mode), so editing matches the new-bean experience.
@@ -3467,7 +3430,7 @@
         opts.forEach(o => {
           const el = document.createElement('div');
           el.className = 'ac-item'; el.textContent = o;
-          el.addEventListener('mousedown', e => { e.preventDefault(); input.value = o; hide(); });
+          el.addEventListener('mousedown', e => { e.preventDefault(); pick(o); });
           list.appendChild(el);
         });
         list.hidden = opts.length === 0;
@@ -3480,7 +3443,7 @@
         if (list.hidden || !it.length) return;
         if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, it.length - 1); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); }
-        else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); input.value = it[active].textContent; hide(); return; }
+        else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(it[active].textContent); return; }
         else if (e.key === 'Escape') { hide(); return; }
         else return;
         it.forEach((el, i) => el.classList.toggle('active', i === active));
@@ -3574,35 +3537,21 @@
       editingBeanId = null;
       return bean;
     }
-    $('btn-save-bean').addEventListener('click', () => {
-      const isNew = !editingBeanId;              // capture before saveBean clears it
-      if (!saveBean()) return;
-      showBeanList();
-      // A new bag ≈ every couple of weeks — the natural backup cadence. Auto-
-      // trigger the backup download (still one "Save to Files" tap; iOS allows
-      // nothing more silent). Updates to existing beans don't prompt.
-      if (isNew) exportJSON();
-    });
+    // A new bag ≈ every couple of weeks — the natural backup cadence. Auto-trigger the
+    // backup download (still one "Save to Files" tap; iOS allows nothing more silent).
+    // Updates to existing beans don't prompt.
+    function saveNewBean(then) {
+      const bean = saveBean();
+      if (!bean) return;
+      newBeanForm();
+      then(bean);
+      exportJSON();
+    }
+    $('btn-save-bean').addEventListener('click', () => saveNewBean(() => openReview(null)));
+    $('btn-save-brew').addEventListener('click', () => saveNewBean(brewFromBean));
+    $('btn-update-bean').addEventListener('click', () => { if (saveBean()) { endBeanEdit(); showScreen('review'); } });
+    $('btn-cancel-bean').addEventListener('click', () => showScreen('review'));   // leaving Plan ends the edit
 
-    // List ⇄ form navigation within the Bean tab. The amber "Beans" header button
-    // only shows in the form (it's the way back to the list).
-    function showBeanList() {
-      $('bean-list-view').hidden = false;
-      $('bean-form-view').hidden = true;
-      $('bean-title').textContent = 'Bean History';
-      $('btn-beanlist-tools').hidden = false;   // list view: Tools on the right
-      $('btn-to-beanlist').hidden = true;        // (the "Beans" cancel→list is form-only)
-      renderBeanList();
-      updateBackupPill();                        // amber when the last backup is stale
-    }
-    function showBeanForm() {
-      $('bean-list-view').hidden = true;
-      $('bean-form-view').hidden = false;
-      $('bean-title').textContent = 'Bean Magic';
-      $('btn-beanlist-tools').hidden = true;     // form view: "Beans" (cancel→list) on the right
-      $('btn-to-beanlist').hidden = false;
-      growBeanForm();                 // size the note textareas now that they're visible
-    }
     function populateBeanForm(b) {
       $('bean-name').value = b.name || '';
       $('bean-roaster').value = b.roaster || '';
@@ -3618,59 +3567,347 @@
       $('bean-tasting').value = b.tastingNote || '';
       setBeanRecipeFields(beanToRecipe(b));   // best recipe (defaults if the bean has none yet)
     }
-    $('btn-new-bean').addEventListener('click', () => {
+    // ── Past bags (v15) ──────────────────────────────────────────
+    // One summary line per bag brewed before this app (workbook bag 75 on), loaded once
+    // from a file via Assume ▸ restore and carried by every backup after that. Recipe,
+    // dose and spread only: TFD trusts taste data from Black Magic on, and the workbook
+    // measured bloom differently (a standalone 30 s bloom). Never in the repo (public).
+    const PAST_KEY = 'blackmagic.past';
+    function getPast() {
+      try { const a = JSON.parse(localStorage.getItem(PAST_KEY)); return Array.isArray(a) ? a : []; }
+      catch (e) { return []; }
+    }
+    function setPast(arr) { localStorage.setItem(PAST_KEY, JSON.stringify(arr)); }
+    function showPastCount() {
+      const n = getPast().length;
+      $('past-count').textContent = n ? n + ' past bags loaded (from before Black Magic)'
+        : 'No past bags loaded. Tap restore and choose black-magic-past-bags.json.';
+    }
+
+    // ── Bags: app beans + past bags in one shape, every grind on the EG1 dial ──
+    const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const lc = v => String(v ?? '').trim().toLowerCase();
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const numOr = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    const sdOf = a => { if (a.length < 3) return null; const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
+    const fx = (v, d) => v == null ? '–' : v.toFixed(d);
+    const fmtMonth = ymd => { const d = new Date(ymd + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short' }) + ' ’' + String(d.getFullYear()).slice(-2); };
+    const localDay = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('sv-SE'); };
+    // EG1 dial number of a recipe's grind, or null for a grinder with no conversion (EK, KN)
+    function eg1Dial(r, off) {
+      const g = parseFloat(r.grind), m = grinderOf(r);
+      return isNaN(g) ? null : m === 'EG1' ? g : m === 'EG0' ? Math.round((g - off) * 10) / 10 : null;
+    }
+    const recText = b => b.water == null ? '–' : (b.grind == null ? b.dial : b.grind) + '/' + b.water;
+    // `counts` = this bag may speak for its peers: it has cups, and a recipe on the EG1 dial.
+    // A bean saved but not yet brewed still carries its starting guess, so it never counts.
+    function allBags() {
+      const off = getSens().grindOffset, beans = getBeans(), ids = new Set(beans.map(b => b.id));
+      const cups = new Map(), lost = new Map();
+      getBrews().forEach(r => {
+        const m = ids.has(r.beanId) ? cups : lost, k = ids.has(r.beanId) ? r.beanId : String(r.beanId || 'x' + (r.beanName || ''));
+        m.has(k) ? m.get(k).push(r) : m.set(k, [r]);
+      });
+      const firstDay = a => localDay(a.reduce((m, r) => r.savedAt < m ? r.savedAt : m, a[0].savedAt));
+      const out = beans.map(b => {
+        const mine = cups.get(b.id) || [], r = beanToRecipe(b), sig = recipeSig(r);
+        const same = mine.filter(x => brewRatingOf(x) !== 0 && recipeSig(x) === sig);
+        const dose = numOr(r.dose), grind = eg1Dial(r, off);
+        return { key: 'a' + b.id, bean: b, brews: mine, name: b.name || '', roaster: b.roaster || '', country: b.country || '',
+          varietal: b.varietal || '', process: b.process || '', date: mine.length ? firstDay(mine) : localDay(b.savedAt),
+          grind, dial: r.grind + ' ' + grinderOf(r), water: numOr(r.water), contact: numOr(r.contact), dose, bloom: numOr(r.bloom),
+          rating: numOr(b.rating), note: (b.tastingNote || '').trim(), cups: mine.length, counts: mine.length > 0 && grind != null,
+          // Spread at the best recipe: TDS at constant dose, bloom corrected for time
+          sdT: sdOf(same.filter(x => parseFloat(x.tds) > 0 && parseFloat(x.dose) > 0).map(x => parseFloat(x.tds) * dose / parseFloat(x.dose))),
+          sdB: sdOf(same.map(impliedBloom).filter(v => v != null)) };
+      });
+      getPast().forEach(p => {
+        const grind = eg1Dial(p, off);
+        out.push({ key: 'p' + p.bag, past: p, brews: [], name: p.name || '', roaster: p.roaster || '', country: p.country || '',
+          varietal: p.varietal || '', process: p.process || '', date: p.date || '', grind, dial: p.grind + ' ' + p.grinder,
+          water: numOr(p.water), contact: numOr(p.contact), dose: numOr(p.dose), bloom: null, rating: null, note: '',
+          cups: p.cups || 0, counts: grind != null, sdT: numOr(p.sdT), sdB: numOr(p.sdB) });
+      });
+      // Cups whose bean was deleted stay reachable, but speak for no one
+      lost.forEach((a, k) => out.push({ key: 'o' + k, brews: a, name: brewIdentity(a[0]).brewName, roaster: '', country: '', varietal: '', process: '',
+        date: firstDay(a), grind: null, dial: '–', water: null, contact: null, dose: null, bloom: null, rating: null, note: '', cups: a.length,
+        counts: false, sdT: null, sdB: null }));
+      return out;
+    }
+    const bagName = b => [b.roaster, b.name].filter(Boolean).join(' ') || 'Untitled coffee';
+    const bagSub = b => [fmtMonth(b.date), b.country, b.varietal, b.process].filter(Boolean).join(' · ');
+
+    // ── One filter and one way to sum up a group, shared by Plan and Review ──
+    const FILTERS = { country: 'Country', varietal: 'Varietal', process: 'Process', roaster: 'Roaster' };
+    const bagMatch = (b, f) => Object.keys(FILTERS).every(k => !f[k] || lc(b[k]) === lc(f[k])) && (!f.since || b.date >= f.since);
+    // The usual recipe is the grind/temp/contact most bags ended at (ties: the newest bag's);
+    // dose, bloom and ★ are plain means. Only bags that `count` are read.
+    function groupOf(bags) {
+      const list = bags.filter(b => b.counts).sort((a, b) => a.date < b.date ? 1 : -1);
+      const seen = new Map();
+      list.forEach(b => { const k = [b.grind, b.water, b.contact].join('|'); seen.has(k) ? seen.get(k).n++ : seen.set(k, { n: 1, grind: b.grind, water: b.water, contact: b.contact }); });
+      let usual = null;
+      seen.forEach(r => { if (!usual || r.n > usual.n) usual = r; });
+      const avg = k => mean(list.map(b => b[k]).filter(v => v != null));
+      return { n: list.length, usual, dose: avg('dose'), bloom: avg('bloom'), rating: avg('rating'), sdT: avg('sdT'), sdB: avg('sdB'),
+        taste: list.filter(b => b.bean).length };
+    }
+    // Where a bean's peer search starts: the narrowest of these that holds 3+ bags.
+    // Country + varietal leads (TFD's own example: a Colombian Gesha against the others).
+    function startFilter(b, bags) {
+      const tries = [['country', 'varietal', 'process'], ['country', 'varietal'], ['varietal', 'process'], ['varietal'], ['country', 'process'], ['country'], ['process']];
+      let f = {};
+      for (const t of tries) {
+        if (t.some(k => !lc(b[k]))) continue;
+        f = {}; t.forEach(k => f[k] = b[k]);
+        if (bags.filter(x => x.counts && x.key !== b.key && bagMatch(x, f)).length >= 3) break;
+      }
+      return f;
+    }
+    // Same coffee, earlier bag: same roaster, one name's words all in the other's, and no
+    // clash of varietal. Newest first.
+    const NAME_NOISE = new Set(['la', 'el', 'de', 'los', 'las', 'the', 'finca', 'hacienda', 'gesha', 'geisha', 'washed', 'natural', 'honey']);
+    const nameWords = n => lc(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !NAME_NOISE.has(w));
+    function earlierBags(f, bags) {
+      const a = nameWords(f.name);
+      if (!a.length || !lc(f.roaster)) return [];
+      return bags.filter(b => {
+        if (!b.counts || lc(b.roaster) !== lc(f.roaster)) return false;
+        if (lc(f.varietal) && lc(b.varietal) && lc(f.varietal) !== lc(b.varietal)) return false;
+        const t = nameWords(b.name), [s, l] = a.length < t.length ? [a, t] : [t, a];
+        return s.length > 0 && s.every(w => l.includes(w));
+      }).sort((x, y) => x.date < y.date ? 1 : -1);
+    }
+    function bagRow(b, withNote) {
+      return '<button type="button" class="rv-bag" data-bag="' + esc(b.key) + '"><span class="rv-row"><span class="rv-main"><span class="rv-name">' + esc(bagName(b)) +
+        '</span><span class="rv-sub">' + esc(bagSub(b)) + '</span></span><span class="v">' + esc(recText(b)) + '</span><span class="v">' + fx(b.dose, 1) +
+        '</span><span class="v">' + fx(b.bloom, 0) + '</span><span class="v star">' + (b.rating ?? '') + '</span></span>' +
+        (withNote && b.note ? '<span class="rv-taste">' + esc(b.note) + '</span>' : '') + '</button>';
+    }
+
+    // ── Plan: a new bean and its first-cup recipe ────────────────
+    // Three sources: Last time (an earlier bag of this coffee) → Similar (the peers' usual
+    // recipe) → Default (Assume). The first one available loads by itself as the bean is
+    // typed in; a tap picks another. Hand-edited cells are never overwritten by typing.
+    const PLAN_IDS = ['bean-name', 'bean-roaster', 'bean-country', 'bean-region', 'bean-process', 'bean-varietal',
+      'bean-roast', 'bean-bagsize', 'bean-bagcount', 'bean-rnotes'];
+    let planBags = [], planSrc = null, planOff = {}, planLoaded = null, planStash = null;
+    const planCells = () => Object.fromEntries(BEST_GRID_FIELDS.map(k => [k, $(k).value]));
+    const planEdited = () => !!planLoaded && BEST_GRID_FIELDS.some(k => $(k).value !== planLoaded[k]);
+    function setPlanMode(edit) {
+      $('screen-plan').classList.toggle('editing', edit);
+      $('plan-recipe-label').textContent = edit ? 'Best recipe' : 'First cup recipe';
+      $('plan-extra').hidden = !edit;
+      $('plan-more').setAttribute('aria-expanded', 'false');
+    }
+    function newBeanForm() {
       clearBeanForm();
-      setBeanRecipeFields(getDefaultRecipe());   // new beans start at the editable default recipe (Tools)
       $('bean-bagsize').value = '250g';      // default bag size
       $('bean-bagcount').value = '1'; renderField('bean-bagcount');   // default to one bag
       editingBeanId = null;
-      $('btn-save-bean').textContent = 'save bean';
-      showBeanForm();
-    });
-    $('btn-to-beanlist').addEventListener('click', () => {   // cancel → bean list
-      editingBeanId = null; clearBeanForm(); showBeanList();
-    });
-
-    // Bean action sheet (hold a bean in the list → Edit / Export)
-    let actBean = null;
-    function openBeanActions(b) {
-      actBean = b;
-      $('bean-act-title').textContent = b.name || 'Bean';
-      const editBtn = $('bean-act-edit');
-      if (b.locked) {
-        editBtn.textContent = 'Locked — exported' + (b.exportedAt ? ' ' + fmtDateShort(b.exportedAt.slice(0, 10)) : '');
-        editBtn.disabled = true;
-      } else {
-        editBtn.textContent = 'Edit';
-        editBtn.disabled = false;
-      }
-      $('bean-act-bg').classList.add('open');
+      planSrc = null; planOff = {}; planLoaded = null;
+      setPlanMode(false);
+      setBeanRecipeFields(getDefaultRecipe());
     }
-    function closeBeanActions() { $('bean-act-bg').classList.remove('open'); actBean = null; }
-    $('bean-act-brew').addEventListener('click', () => {
-      if (!actBean) return;
-      const b = actBean; closeBeanActions();
-      brewFromBean(b);
-    });
-    $('bean-act-edit').addEventListener('click', () => {
-      if (!actBean || actBean.locked) return;
-      const b = actBean; closeBeanActions();
+    function openPlan() {
+      planBags = allBags();
+      refreshPlan();
+      growBeanForm();                 // size the note textareas now that they're visible
+    }
+    // Editing a saved bean borrows the form; a half-entered new bean waits in planStash.
+    function editBean(b) {
+      planStash = { vals: Object.fromEntries(PLAN_IDS.map(id => [id, $(id).value])), cells: planCells(), src: planSrc, off: planOff, loaded: planLoaded };
       populateBeanForm(b);
       editingBeanId = b.id;
-      $('btn-save-bean').textContent = 'update bean';
-      showBeanForm();
+      setPlanMode(true);
+      showScreen('plan');
+      $('screen-plan').scrollTop = 0;
+    }
+    function endBeanEdit() {
+      newBeanForm();
+      if (!planStash) return;
+      const p = planStash; planStash = null;
+      PLAN_IDS.forEach(id => $(id).value = p.vals[id]); renderField('bean-bagcount');
+      BEST_GRID_FIELDS.forEach(k => { $(k).value = p.cells[k]; renderField(k); });
+      planSrc = p.src; planOff = p.off; planLoaded = p.loaded;
+      updateBestHighlights();
+    }
+    function refreshPlan(reload) {
+      if (editingBeanId) return;
+      const f = { key: '' };
+      ['name', 'roaster', 'country', 'varietal', 'process'].forEach(k => f[k] = $('bean-' + k).value.trim());
+      const def = getDefaultRecipe(), off = getSens().grindOffset;
+      const defBag = { grind: eg1Dial(def, off), dial: def.grind + ' ' + def.grinder, water: def.water };
+      const earlier = earlierBags(f, planBags), last = earlier[0];
+      // Peer filter: what startFilter suggests, unless a chip was tapped
+      const keys = ['country', 'varietal', 'process'].filter(k => f[k]), auto = startFilter(f, planBags), pf = {};
+      keys.forEach(k => { if (k in planOff ? !planOff[k] : auto[k]) pf[k] = f[k]; });
+      const peers = Object.keys(pf).length ? planBags.filter(b => b.counts && bagMatch(b, pf)).sort((a, b) => a.date < b.date ? 1 : -1) : [];
+      const G = groupOf(peers), U = G.usual;
+      const avail = { last: !!last, peers: !!U, def: true };
+      const src = planSrc && avail[planSrc] ? planSrc : last ? 'last' : U ? 'peers' : 'def';
+      const bloomGuess = String(Math.round(G.bloom ?? numOr(def.bloom)));
+      const rec = src === 'def' ? def
+        : src === 'peers' ? Object.assign({}, def, { grind: String(U.grind), grinder: 'EG1', water: String(U.water), contact: String(U.contact), dose: fx(G.dose, 1), bloom: bloomGuess })
+        : Object.assign({}, last.bean ? beanToRecipe(last.bean) : def, { grind: String(last.grind), grinder: 'EG1', water: String(last.water),
+            contact: String(last.contact), dose: fx(last.dose, 1), bloom: last.bloom == null ? bloomGuess : String(last.bloom) });
+      if (reload || !planEdited()) { setBeanRecipeFields(rec); planLoaded = planCells(); }
+      const edited = planEdited();
+
+      const btn = (k, title, line) => '<button type="button" data-src="' + k + '"' + (src === k && !edited ? ' class="on"' : '') + (avail[k] ? '' : ' disabled') +
+        '><b>' + title + '</b><span>' + esc(line) + '</span></button>';
+      $('plan-src').innerHTML = btn('last', 'Last time', last ? recText(last) + ' · ' + fmtMonth(last.date) : 'new to you') +
+        btn('peers', 'Similar', U ? U.grind + '/' + U.water + ' · ' + plural(G.n, 'bag') : 'none yet') + btn('def', 'Default', recText(defBag));
+      let why;
+      if (edited) why = 'Changed by hand. Tap a source above to start over.';
+      else if (src === 'last') {
+        why = 'You’ve had this ' + (earlier.length === 1 ? 'once' : earlier.length === 2 ? 'twice' : earlier.length + ' times') + ', last in <b>' + fmtMonth(last.date) + '</b> (' + plural(last.cups, 'cup') + ').';
+        if (f.process && last.process && lc(f.process) !== lc(last.process)) why += ' That one was ' + esc(lc(last.process)) + '; this is ' + esc(lc(f.process)) + '.';
+      } else if (src === 'peers') why = '<b>' + U.n + ' of ' + G.n + '</b> similar bags ended at ' + U.grind + '/' + U.water + '/' + fmtMS(U.contact) + '. Dose is their average' +
+        (G.bloom == null ? '.' : '; bloom comes from ' + plural(G.taste, 'Black Magic bag') + '.');
+      else why = 'Your default recipe from Assume.';
+      if (!edited && ((src === 'last' && last.bloom == null) || (src === 'peers' && G.bloom == null)))
+        why += G.bloom == null ? ' Bloom is your default, since older bags measured it differently.' : ' Bloom comes from similar bags, since older bags measured it differently.';
+      $('plan-why').innerHTML = why;
+
+      $('plan-peers').innerHTML = !keys.length ? '' :
+        '<div class="plan-label">Similar bags<i>tap a filter off to widen</i></div><div class="rv-chips">' +
+        keys.map(k => '<button type="button" class="rv-chip' + (pf[k] ? ' on' : '') + '" data-pf="' + k + '" aria-pressed="' + !!pf[k] + '">' + esc(f[k]) + '</button>').join('') + '</div>' +
+        (peers.length ? '<div class="rv-row rv-head"><span>' + plural(peers.length, 'bag') + '</span><span>recipe</span><span>dose</span><span>blm</span><span>★</span></div>' +
+          peers.slice(0, 12).map(b => bagRow(b, true)).join('') + (peers.length > 12 ? '<p class="rv-foot">' + (peers.length - 12) + ' more in Review</p>' : '')
+          : '<p class="rv-empty">No bags match. Change the filters to widen the search.</p>');
+    }
+    ['bean-name', 'bean-roaster', 'bean-country', 'bean-varietal', 'bean-process'].forEach(id =>
+      ['input', 'change'].forEach(ev => $(id).addEventListener(ev, () => refreshPlan())));
+    BEST_GRID_FIELDS.forEach(k => $(k).addEventListener('change', () => refreshPlan()));
+    $('plan-src').addEventListener('click', e => { const t = e.target.closest('button'); if (t) { planSrc = t.dataset.src; refreshPlan(true); } });
+    $('plan-peers').addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.pf) { planOff[t.dataset.pf] = t.classList.contains('on'); refreshPlan(); }
+      else if (t.dataset.bag) openReview(t.dataset.bag);
     });
-    $('bean-act-delete').addEventListener('click', () => {
-      if (!actBean) return;
-      const b = actBean;
+    $('plan-more').addEventListener('click', () => {
+      const open = $('plan-extra').hidden;
+      $('plan-extra').hidden = !open;
+      $('plan-more').setAttribute('aria-expanded', String(open));
+      if (open) growBeanForm();
+    });
+    $('btn-new-bean').addEventListener('click', () => showScreen('plan'));
+
+    // ── Review: every bag, then one bean against its peers ───────
+    let reviewBag = null, reviewY = 0;
+    let listFilter = {}, peerFilter = {}, listSort = 'date', listDir = -1;
+    const SORTS = { date: b => b.date, recipe: b => b.grind == null || b.water == null ? null : b.grind * 1000 + b.water, dose: b => b.dose, bloom: b => b.bloom, rating: b => b.rating };
+    function sinceOptions() {
+      const back = y => { const d = new Date(); d.setFullYear(d.getFullYear() - y); return d.toLocaleDateString('sv-SE'); };
+      const first = allBags().filter(b => b.bean && b.cups).map(b => b.date).sort()[0];
+      return [['', 'Any date'], [back(1), 'Last year'], [back(2), 'Last 2 years'], [back(3), 'Last 3 years']].concat(first ? [[first, 'Black Magic only']] : []);
+    }
+    function filterChips(f) {
+      const since = f.since && (sinceOptions().find(o => o[0] === f.since) || ['', 'Since ' + fmtMonth(f.since)])[1];
+      return '<div class="rv-chips">' + Object.entries(FILTERS).map(([k, t]) => '<button type="button" class="rv-chip' + (f[k] ? ' on' : '') + '" data-filt="' + k + '">' + esc(f[k] || t) + '</button>').join('') +
+        '<button type="button" class="rv-chip' + (since ? ' on' : '') + '" data-filt="since">' + esc(since || 'Dates') + '</button></div>';
+    }
+    function openReview(key) {          // null = the full list
+      reviewBag = key; reviewY = 0;
+      if (key) { const bags = allBags(), b = bags.find(x => x.key === key); peerFilter = b ? startFilter(b, bags) : {}; }
+      if (currentScreen === 'review') renderReview(); else showScreen('review');
+      $('screen-review').scrollTop = reviewY = 0;
+    }
+    function renderReview(keepPlace) {
+      const el = $('screen-review'), y = keepPlace ? (reviewY || el.scrollTop) : 0;
+      const bags = allBags(), b = reviewBag && bags.find(x => x.key === reviewBag);
+      if (reviewBag && !b) reviewBag = null;       // its last cup or the bean itself is gone
+      b ? renderBagPage(el, b, bags) : renderBagList(el, bags);
+      el.scrollTop = y;
+    }
+    function renderBagList(el, bags) {
+      const list = bags.filter(b => bagMatch(b, listFilter)), G = groupOf(list), U = G.usual, val = SORTS[listSort];
+      list.sort((a, b) => {
+        const x = val(a), y = val(b);
+        if (x == null || y == null) return x == null && y == null ? (a.date < b.date ? 1 : -1) : x == null ? 1 : -1;   // blanks last either way
+        return x === y ? (a.date < b.date ? 1 : -1) : (x < y ? -1 : 1) * listDir;
+      });
+      const head = (k, t) => '<button type="button" data-sort="' + k + '"' + (listSort === k ? ' class="on"' : '') + '>' + t + (listSort === k ? (listDir < 0 ? '↓' : '↑') : '') + '</button>';
+      el.innerHTML = '<div class="rv-stick">' + filterChips(listFilter) +
+        '<div class="rv-row rv-head">' + head('date', plural(list.length, 'bag') + ' by date') + head('recipe', 'recipe') + head('dose', 'dose') + head('bloom', 'blm') + head('rating', '★') + '</div>' +
+        (U ? '<div class="rv-row rv-avg"><span class="rv-main"><span class="rv-name">Typical <i>(' + U.n + ' at ' + U.grind + '/' + U.water + ')</i></span></span><span class="v">' + U.grind + '/' + U.water + '</span><span class="v">' + fx(G.dose, 1) +
+          '</span><span class="v">' + fx(G.bloom, 0) + '</span><span class="v star">' + fx(G.rating, 0) + '</span></div>' : '') + '</div>' +
+        (list.map(b => bagRow(b, false)).join('') || '<p class="rv-empty">' + (bags.length ? 'No bags match these filters.' : 'No beans yet. Add one in Plan.') + '</p>') +
+        (U ? '<p class="rv-foot">Recipe is grind/temp, on the EG1 dial. Bloom and ★ come from ' + plural(G.taste, 'Black Magic bag') + '.</p>' : '');
+    }
+    function renderBagPage(el, b, bags) {
+      const G = groupOf(bags.filter(x => x.key !== b.key && bagMatch(x, peerFilter))), U = G.usual || {};
+      const td = (v, hot) => '<td' + (hot ? ' class="hot"' : '') + '>' + v + '</td>';
+      const off = k => b[k] != null && U[k] != null && b[k] !== U[k];
+      const sdt = v => v == null ? '–' : v.toFixed(3).replace(/^0/, '');
+      const row = (t, r, g, cls) => '<tr class="' + cls + '"><td>' + t + '</td>' + td(r.grind ?? (r.dial || '–'), cls === '' && off('grind')) + td(r.water == null ? '–' : r.water + '°', cls === '' && off('water')) +
+        td(r.contact == null ? '–' : fmtMS(r.contact), cls === '' && off('contact')) + td(fx(g.dose, 1)) + td(fx(g.bloom, 0)) + td(sdt(g.sdT)) + td(fx(g.sdB, 1)) + td(fx(g.rating, 0)) + '</tr>';
+      el.innerHTML = '<button type="button" class="rv-back" data-act="list">‹ All bags</button><h1 class="rv-title">' + esc(bagName(b)) + '</h1>' +
+        '<p class="rv-meta">' + esc([bagSub(b), plural(b.cups, 'cup')].filter(Boolean).join(' · ')) + '</p>' +
+        (b.note ? '<p class="rv-note">' + esc(b.note) + '</p>' : '') +
+        (b.bean ? '<div class="rv-acts"><button type="button" class="tools-data-btn" data-act="brew">brew</button><button type="button" class="tools-data-btn" data-act="edit"' + (b.bean.locked ? ' disabled' : '') +
+            '>edit</button><button type="button" class="tools-data-btn" data-act="delete">delete</button></div>'
+          : b.past ? '<div class="rv-acts"><button type="button" class="tools-data-btn" data-act="again">plan this again</button></div>' : '') +
+        (b.water == null ? '' : '<div class="plan-label">Compare with<i>' + plural(G.n, 'bag') + '</i></div>' + filterChips(peerFilter) +
+          '<table class="rv-cmp"><tr><th></th><th>Grind</th><th>Temp</th><th>Time</th><th>Dose</th><th>Blm</th><th>sd tds</th><th>sd blm</th><th>★</th></tr>' +
+          row('Bean', b, b, '') + row('Peers', U, G, 'p') + '</table>') +
+        '<div class="plan-label">Cups</div><div id="rv-cups"></div>';
+      if (b.brews.length) renderCups($('rv-cups'), b.brews);
+      else $('rv-cups').innerHTML = '<p class="rv-empty">' + (b.past ? plural(b.cups, 'cup') + ', kept in the Excel log. Only this bag’s summary is in the app.' : 'No cups yet.') + '</p>';
+    }
+    function openFilter(k) {
+      const f = reviewBag ? peerFilter : listFilter, bags = allBags().filter(b => b.key !== reviewBag);
+      const count = v => bags.filter(b => bagMatch(b, Object.assign({}, f, { [k]: v }))).length;
+      let opts;
+      if (k === 'since') opts = sinceOptions().map(([v, t]) => [v, t, count(v)]);
+      else {
+        const seen = new Map();          // case-insensitive, first spelling wins
+        bags.filter(b => b[k] && bagMatch(b, Object.assign({}, f, { [k]: '' }))).forEach(b => { const o = seen.get(lc(b[k])); o ? o[2]++ : seen.set(lc(b[k]), [b[k], b[k], 1]); });
+        if (f[k] && !seen.has(lc(f[k]))) seen.set(lc(f[k]), [f[k], f[k], 0]);
+        opts = [['', 'Any', count('')]].concat([...seen.values()].sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1])));
+      }
+      $('filt-title').textContent = k === 'since' ? 'Dates' : FILTERS[k];
+      $('filt-opts').innerHTML = opts.map(([v, t, n]) => '<button type="button" data-v="' + esc(v) + '"' + (lc(f[k]) === lc(v) ? ' class="on"' : '') + '>' + esc(t) + '<span>' + n + '</span></button>').join('');
+      $('filt-opts').scrollTop = 0;
+      $('filt-opts').onclick = e => {
+        const t = e.target.closest('button'); if (!t) return;
+        f[k] = t.dataset.v;
+        $('filt-bg').classList.remove('open');
+        reviewY = 0; renderReview();
+      };
+      $('filt-bg').classList.add('open');
+    }
+    $('filt-bg').addEventListener('click', e => { if (e.target.id === 'filt-bg') $('filt-bg').classList.remove('open'); });
+    $('screen-review').addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      const d = t.dataset;
+      if (d.filt) openFilter(d.filt);
+      else if (d.sort) { if (listSort === d.sort) listDir *= -1; else { listSort = d.sort; listDir = -1; } renderReview(); }
+      else if (d.bag) openReview(d.bag);
+      else if (d.act === 'list') openReview(null);
+      else if (d.act) {
+        const b = allBags().find(x => x.key === reviewBag); if (!b) return;
+        if (d.act === 'brew') brewFromBean(b.bean);
+        else if (d.act === 'edit') editBean(b.bean);
+        else if (d.act === 'again') planAgain(b);
+        else if (d.act === 'delete') deleteBean(b.bean);
+      }
+    });
+    // A new bag of an old coffee: identity carried over, recipe from "Last time"
+    function planAgain(b) {
+      newBeanForm();
+      ['name', 'roaster', 'country', 'region', 'process', 'varietal'].forEach(k => $('bean-' + k).value = (b.past && b.past[k]) || '');
+      showScreen('plan');
+      $('screen-plan').scrollTop = 0;
+    }
+    function deleteBean(b) {
       if (!confirm('Delete “' + (b.name || 'this bean') + '” permanently? This cannot be undone.')) return;
-      closeBeanActions();
       setBeans(getBeans().filter(x => x.id !== b.id));
       if (currentBean && currentBean.id === b.id) { setBeanBar(null); saveDraft(); }   // clear the brew bar if it pointed here
-      renderBeanList();
-    });
-    $('bean-act-cancel').addEventListener('click', closeBeanActions);
-    $('bean-act-bg').addEventListener('click', e => { if (e.target.id === 'bean-act-bg') closeBeanActions(); });
+      openReview(null);
+    }
 
     // ── Selected coffee (links a brew to a bean) ─────────────────
     let currentBean = null;
@@ -3740,20 +3977,14 @@
         updateRecipeHighlights();
       }
       saveDraft();
-      closeHistory();
       showScreen('brew');
       growNotes();   // setBeanBar() sized the notes while the brew screen was still
                      // hidden (0 slack → base 2/4 lines); re-measure now it's visible,
                      // same as startBrewWith() — brew-from-history vs coffee-bar pick
                      // used to disagree (v12.2).
     }
-    // Two ways into the Bean tab, distinguished by beanPickMode:
-    //  • 'attach' (coffee bar, top center) — tap a bean to swap the coffee WITHOUT touching
-    //    the recipe (quick swap mid-cup); returns to brew immediately.
-    //  • 'manage' (Bean button, top left) — tap a bean → Brew / Edit / Delete; Brew loads
-    //    the bean's best recipe (changes coffee AND recipe).
-    let beanPickMode = 'manage';
-    $('bean-bar').addEventListener('click', () => { beanPickMode = 'attach'; showScreen('bean'); });
+    // The coffee bar opens the picker: tap a bean to brew it next.
+    $('bean-bar').addEventListener('click', () => showScreen('bean'));
 
     function fmtDateShort(ymd) {
       const dt = new Date(ymd + 'T00:00:00');
@@ -3765,36 +3996,7 @@
       return isNaN(dt) ? '' : (dt.getMonth()+1) + '/' + dt.getDate() + '/' + String(dt.getFullYear()).slice(-2);
     }
 
-    // Scroll-safe long-press for list cards: no preventDefault (so the list still
-    // scrolls), and any finger movement cancels both the hold and the tap.
-    function bindLongPress(el, { onTap, onHold, holdMs = 500 }) {
-      let timer = null, fired = false, sx = 0, sy = 0, moved = false;
-      el.addEventListener('pointerdown', e => {
-        fired = false; moved = false; sx = e.clientX; sy = e.clientY;
-        el.classList.add('holding');
-        timer = setTimeout(() => { timer = null; fired = true; el.classList.remove('holding'); onHold && onHold(); }, holdMs);
-      });
-      el.addEventListener('pointermove', e => {
-        if (!timer && !moved) return;
-        if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) {
-          moved = true;
-          if (timer) { clearTimeout(timer); timer = null; }
-          el.classList.remove('holding');
-        }
-      });
-      el.addEventListener('pointerup', () => {
-        if (timer) { clearTimeout(timer); timer = null; }
-        el.classList.remove('holding');
-        if (!fired && !moved && onTap) onTap();
-      });
-      el.addEventListener('pointercancel', () => {
-        if (timer) { clearTimeout(timer); timer = null; }
-        el.classList.remove('holding');
-      });
-    }
-
-    // Bean list (Bean tab) — a tap either swaps the coffee ('attach' entry, coffee
-    // bar) or opens the Brew / Edit / Delete sheet ('manage' entry, Bean button).
+    // Coffee picker — a tap swaps the coffee (and loads its best recipe).
     function renderBeanList() {
       const list = $('bean-list');
       const beans = getBeans().sort((a, b) => b.id - a.id);
@@ -3835,10 +4037,7 @@
         card.querySelector('.bc-stats').textContent =
           [b.country, procL, b.roastDate ? fmtDateNumeric(b.roastDate) : '']
             .filter(Boolean).join(' · ') || '—';
-        card.addEventListener('click', () => {
-          if (beanPickMode === 'attach') selectBean(b);
-          else openBeanActions(b);
-        });
+        card.addEventListener('click', () => selectBean(b));
         list.appendChild(card);
       });
     }
@@ -3876,6 +4075,8 @@
     $('bean-tasting').addEventListener('input', growBeanNote);
     $('bean-rnotes').addEventListener('input', growRoasterNote);
     setBeanBar(null);
+    newBeanForm();
+    updateBackupPill();
     showScreen('brew');
     $('notes-brew').addEventListener('input', () => { growNotes(); saveDraft(); });
     $('notes-bean').addEventListener('input', () => { growNotes(); saveDraft(); });

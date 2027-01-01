@@ -379,7 +379,37 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
   like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75. **v12.4 (Aug 18):** first-interval phases back to **equal 10s thirds** — 0–10 Bloom+30 fast · 10–20 Agitate · 20–30 Pour X slow; sub-beeps **10/20** (the v12.2 15/20 split is reverted). CACHE v76.
 
-## v14 (Dec 31 2026) — grinder as half of the Grind cell + EG1/EG0 conversion (latest)
+## v15 (Jan 2027) — five tabs: Plan · Brew · Review · Analyze · Assume (latest; overrides navigation everywhere below)
+TFD's redesign. The "Black Magic" title and all per-screen headers are gone; `#tabs` is the only navigation
+and takes the same 37px, so the Brew screen is unchanged. Mockup: `Redesign 2027/` (untracked, his data).
+- **Three data regimes (TFD).** *Beginner* (before bag 75) = ignored. *Technician* (bag 75 → Black Magic) = trust
+  recipe, dose and spread, NOT taste. *Taster* (Black Magic on) = the only solid taste data. So past bags carry no
+  rating, notes or bloom (the workbook measured bloom differently); bloom and ★ averages come from app beans only.
+- **Past bags** = `localStorage['blackmagic.past']`, a read-only list kept apart from beans, so the estimator, CSV and
+  coffee picker never see it. Loaded once with Assume ▸ restore from `black-magic-past-bags.json` (iCloud backup
+  folder; built by `Redesign 2027/build_past_bags.py`, 77 bags, grinds on the EG0 dial). Backups are now `version: 3`
+  and include `past`; restoring an older backup leaves loaded past bags alone. **The repo is public: never commit the
+  file or embed it in `index.html`.**
+- **`allBags()`** puts beans + past bags in one shape with every grind on the EG1 dial (`sens.grindOffset`; EK/KN →
+  null). `counts` = the bag has cups and a convertible grind; only those feed averages. `groupOf()` = the most common
+  grind/temp/contact (ties: newest bag) + plain means. `startFilter()` = narrowest filter holding ≥3 bags,
+  country + varietal first.
+- **Plan** (`#screen-plan`) is the old bean form for a NEW bean, plus the first-cup recipe from **Last time**
+  (`earlierBags()`: same roaster, one name's words contained in the other's, no varietal clash; warns if the process
+  differs) → **Similar** → **Default**, first available wins, a tap overrides, hand-edited cells are never overwritten.
+  Editing a saved bean borrows the form (`.editing`: 8-cell recipe + verdict, no sources); a half-entered new bean
+  waits in `planStash`. Saving a new bean still triggers the backup download.
+- **Review** (`#screen-review`, `renderReview`) replaces the Brew History overlay and the bean action sheet: bag list
+  (filter chips, sortable columns, sticky "Typical" row) → one bean (note, brew/edit/delete, Bean vs Peers table with
+  its own filter, then `renderCups()` = the v11 per-recipe history, unchanged). Tapping Review again returns to the
+  list. Cup edits start here and return here.
+- **Coffee bar** still opens the old bean list (`#screen-bean`) as a picker; it keeps the Brew tab lit.
+- **Assume** = the old Tools (ids still `tools`), data buttons now at the bottom. An overdue backup also puts an amber
+  dot on the Assume tab.
+- **Analyze is a placeholder.** Planned: consistency trend (SD of Time Δ / TDS by week), and group A vs group B.
+- sw.js CACHE v84; stamp "v15 · cache v84".
+
+## v14 (Dec 31 2026) — grinder as half of the Grind cell + EG1/EG0 conversion
 TFD's format: **`4.5 EG1`** — grind first, grinder small grey after it, decimal only when
 used. Codes: **EG1** = new Weber EG-1, **EG0** = old EG-1, **EK** = EK43, **KN** = Kinu.
 - **Cell:** composite `grindx` = `grind` + `grinder` (same mechanics as BLOOM+X; clones
