@@ -556,6 +556,8 @@
     .brew-line.tier-end { border-bottom: 1px solid rgba(235,235,245,0.28); }  /* recipe-group break */
     /* Ignored cups (rating 0): kept on the page, visibly out of the data */
     .brew-line.ignored > span { opacity: 0.4; }
+    .brew-line.latest { background: #1C1C1E; border-radius: 8px; border-bottom-color: transparent; }   /* newest cup, on top */
+    .brew-line.latest .bl-sm, .brew-line.latest .bl-date { color: var(--ink); }
     /* Raw inputs + deviation tokens: small + dim, same voice as the date */
     .brew-line .bl-sm { font-size: 10px; color: var(--tertiary); }
     /* Ideal dose\* and blm\*: grey within one std-dev of the target, white past
@@ -598,25 +600,10 @@
     .brew-card .bc-main { min-width: 0; line-height: 17px; }
     .brew-card .bc-name { display: block; font-size: 14px; font-weight: 600; color: #444; line-height: 17px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    /* Right side: three aligned columns (std dose · std bloom · Bean★),
-       vertically centered on the name + stats pair. Fixed widths so the
-       columns line up down the list. */
-    .brew-card .bc-cols {
-      display: grid;
-      grid-template-columns: 36px 34px 24px;
-      column-gap: 6px;
-      align-items: center;
-      margin-left: 8px;
-      flex: none;
-    }
-    .brew-card .bc-num {
-      font-size: 11px; font-weight: 600; color: #666;
-      text-align: right; line-height: 17px;
-      font-variant-numeric: tabular-nums;
-    }
     .brew-card .bc-rating {
       font-size: 13px; font-weight: 600;
       color: var(--accent);
+      margin-left: 12px;
       white-space: nowrap;
       text-align: right;
       line-height: 17px;
@@ -727,7 +714,6 @@
     .verdict-note::placeholder { color: #ccc; }
 
     /* ── Bean tab: list-first + form ── */
-    .bean-actions { display: flex; gap: 10px; margin-top: 8px; }
     /* Backup pill past the freshness threshold: amber fill, like the save-bean
        pill — the standing "your data lives only on this phone" nudge */
     .tools-data-btn.stale { background: var(--accent); border-color: var(--accent); color: #100A06; }
@@ -756,24 +742,12 @@
     .def-title .field { display: inline-flex; width: auto; padding: 0 1px; vertical-align: baseline; }
     .def-title .field .fnum, .def-title .field .dash {
       font-size: 14px; font-weight: 600; letter-spacing: normal; color: var(--ink); }
-    /* ── Marginal sensitivities table (Tools) — Δdose/Δbloom per flavor-variable level ── */
+    /* Plain settings rows: name left, value right */
+    .set-rows { margin-top: 26px; border-top: 0.5px solid var(--hairline); }
+    .set-row, .set-row.field { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: none;
+      border-bottom: 0.5px solid var(--hairline); font-family: inherit; font-size: 15px; line-height: 20px; color: var(--ink); text-align: left; padding: 12px 0; cursor: pointer; }
+    .set-row i { font-style: normal; color: var(--secondary); }
     .sens-label { margin-top: 26px; }
-    .sens-grid { display: grid; grid-template-columns: 64px repeat(5, 1fr); gap: 0.5px;
-      background: var(--hairline); border-bottom: 0.5px solid var(--hairline); margin-top: 14px; }
-    /* Cells flex-align on a shared BASELINE: the ::before strut (zero-width space at
-       the value font size) gives every cell the same line metrics, so the small row
-       labels sit on the same baseline as the 14px values (they didn't when centered). */
-    .sens-cell { background: #fff; min-height: 32px; display: flex; align-items: baseline; justify-content: center; }
-    .sens-cell::before { content: '\200B'; font-size: 14px; line-height: 32px; }
-    .sens-var { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--secondary); }
-    .sens-name { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--tertiary); }
-    .sens-lvl { font-size: 11px; font-weight: 600; color: var(--secondary); }
-    .sens-grid .field { width: 100%; }
-    /* Zero-anchor column (8 | 208° | 4:30): Δ is 0 by definition — static, darker grey */
-    .sens-grid .sens-zero { font-size: 14px; color: var(--tertiary); }
-    /* Δ cells: quiet grey, no amber — sensitivities are slow-moving calibration
-       data (refined rarely, then stable for months), not per-cup signals. */
-    .sens-grid .field .fnum, .sens-grid .field .dash { color: rgba(235,235,245,0.88); font-size: 14px; }
 
     .past-count { margin-top: 10px; font-size: 11px; line-height: 15px; color: var(--tertiary); text-align: center; }
     .tools-body .stats-grid { margin-bottom: 2px; }
@@ -866,47 +840,28 @@
       line-height: 13px; color: var(--secondary); padding: 20px 0 8px; display: flex; justify-content: space-between; gap: 12px; }
     .plan-label i { font-style: normal; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--tertiary); }
     #screen-plan:not(.editing) .plan-edit, #screen-plan.editing .plan-new { display: none; }
-    #screen-plan input.bean-name { text-align: left; border: none; font-size: 21px; padding: 14px 0 4px; }
-    #screen-plan input.roaster { text-align: left; border: none; padding: 2px 0 12px; }
-    #screen-plan .bean-grid { border: solid var(--hairline); border-width: 0.5px 0; }
-    #screen-plan .bean-cell { text-align: left; padding: 9px 0 10px; border-width: 0.5px; min-width: 0; }
-    #screen-plan .bean-cell:nth-child(2n) { padding-left: 14px; }
-    #screen-plan .bean-cell .value-input { text-align: left; text-align-last: left; font-weight: 500; height: 20px; line-height: 20px; }
-    #screen-plan .bean-date::-webkit-date-and-time-value { text-align: left; }
-    #screen-plan .bags-vol { justify-content: flex-start; }
-    #screen-plan .text-field, #screen-plan .text-field .label, #screen-plan .text-field textarea { text-align: left; }
-    #screen-plan .text-field { border-width: 0.5px; }
-    .plan-more { display: block; background: none; border: none; font-family: inherit; font-size: 13px;
-      color: var(--secondary); padding: 11px 0; cursor: pointer; }
-    #screen-plan.editing .plan-more { display: none; }
-    #screen-plan.editing #plan-extra { margin-top: -0.5px; }
-
-    .plan-src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
-    .plan-src button { background: #1C1C1E; color: var(--ink); border: 1px solid transparent; border-radius: 10px;
-      padding: 9px 8px 10px; text-align: left; font-family: inherit; min-width: 0; cursor: pointer; }
-    .plan-src button.on { border-color: var(--accent); }
-    .plan-src button:disabled { opacity: 0.4; cursor: default; }
-    .plan-src b { display: block; font-size: 13px; font-weight: 600; line-height: 17px; }
-    .plan-src span { display: block; font-size: 11px; line-height: 14px; margin-top: 2px; color: var(--secondary);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* New bean: five cells, flavor choices first */
-    #screen-plan:not(.editing) .best-grid { grid-template-columns: 1.25fr 1fr 1fr 1fr 1.25fr; }
-    #screen-plan:not(.editing) .best-grid .stat-cell { padding: 11px 2px 12px; }
-    #screen-plan:not(.editing) [data-c="grind"] { order: 1; }
-    #screen-plan:not(.editing) [data-c="water"] { order: 2; }
-    #screen-plan:not(.editing) [data-c="contact"] { order: 3; }
-    #screen-plan:not(.editing) [data-c="dose"] { order: 4; }
-    #screen-plan:not(.editing) [data-c="bloom"] { order: 5; }
-    .plan-why { font-size: 13px; line-height: 18px; color: var(--secondary); padding-top: 10px; }
-    .plan-why b { color: var(--ink); font-weight: 600; }
+    /* Only when this coffee was bought before */
+    .plan-again { font-size: 13px; line-height: 18px; color: var(--secondary); text-align: center; padding: 6px 0 10px; }
+    .plan-again b { color: var(--accent); font-weight: 600; }
+    .plan-again button { background: none; border: none; font: inherit; color: var(--ink); text-decoration: underline;
+      text-underline-offset: 3px; padding: 6px 4px; margin: -6px 0; cursor: pointer; }
+    .plan-del { display: block; margin: 18px auto 0; background: none; border: none; font-family: inherit; font-size: 14px; color: #FF7B6E; padding: 8px 12px; cursor: pointer; }
     .plan-foot { display: flex; gap: 10px; padding-top: 22px; }
     .plan-foot .btn-save { flex: 1; min-width: 0; padding: 14px 8px; font-size: 16px; }
 
     /* ── Review (v15) + the bag rows it shares with Plan ── */
-    .rv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .rv-chip { font-family: inherit; font-size: 12px; line-height: 16px; padding: 6px 10px; border-radius: 999px;
       background: #1C1C1E; color: var(--secondary); border: 1px solid transparent; white-space: nowrap; cursor: pointer; }
     .rv-chip.on { color: var(--accent); border-color: var(--accent); }
+    /* The one filter control, same on every screen: shows what is picked, opens one sheet */
+    .filt { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0; font-size: 13px; padding: 7px 12px; }
+    .filt span { overflow: hidden; text-overflow: ellipsis; }
+    .filt::after { content: ''; flex: none; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+    .rv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .rv-top > .filt { flex: 0 1 auto; }
+    .rv-top > i { font-style: normal; font-size: 12px; color: var(--tertiary); white-space: nowrap; }
+    .rv-top .seg { flex: none; margin: 0; }
+    .rv-top .seg button { font-size: 12px; padding: 5px 10px; }
     .rv-row { display: grid; grid-template-columns: minmax(0, 1fr) 46px 34px 30px 24px; column-gap: 8px; align-items: center; }
     .rv-row .v { font-size: 12px; font-weight: 600; line-height: 17px; color: var(--secondary); text-align: right; white-space: nowrap; }
     .rv-row .star { color: var(--accent); font-size: 13px; }
@@ -930,30 +885,18 @@
     .rv-avg .rv-name i { font-style: normal; font-weight: 500; }
     .rv-foot { font-size: 11px; line-height: 15px; color: var(--tertiary); padding-top: 12px; }
     .rv-empty { font-size: 14px; line-height: 20px; color: var(--secondary); padding: 22px 0; }
-    .rv-back { background: none; border: none; font-family: inherit; font-size: 14px; color: var(--accent); padding: 12px 0 6px; cursor: pointer; }
+    .rv-bar { display: flex; gap: 22px; padding: 4px 0 2px; }
+    .rv-bar button { background: none; border: none; font-family: inherit; font-size: 15px; line-height: 19px; color: var(--accent); padding: 9px 0; cursor: pointer; }
+    .rv-bar button:first-child { margin-right: auto; }
     .rv-title { font-size: 19px; font-weight: 600; line-height: 24px; letter-spacing: -0.3px; }
     .rv-meta { font-size: 12px; line-height: 16px; color: var(--secondary); margin-top: 3px; }
     .rv-note { font-size: 14px; line-height: 20px; padding-top: 10px; }
-    .rv-acts { display: flex; gap: 8px; margin-top: 14px; }
-    .rv-acts .tools-data-btn { padding: 8px 4px; font-size: 14px; }
-    .rv-acts .tools-data-btn:disabled { opacity: 0.4; }
-    .rv-cmp { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    .rv-cmp th { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--tertiary);
-      text-align: right; padding: 0 0 5px; white-space: nowrap; }
-    .rv-cmp td { font-size: 13px; font-weight: 600; text-align: right; padding: 8px 0; border-top: 0.5px solid var(--hairline); white-space: nowrap; }
-    .rv-cmp th:first-child, .rv-cmp td:first-child { text-align: left; }
-    .rv-cmp th:last-child, .rv-cmp td:last-child { padding-left: 9px; }
-    .rv-cmp .p td { color: var(--secondary); font-weight: 500; }
-    .rv-cmp .hot { color: var(--accent); }
+    .rv-view { margin: 16px 0 8px; }
+    .rv-meta + #rv-body { padding-top: 14px; }     /* log bags have no Cups | Compare switch */
     #screen-review .bh-legend, #screen-review .brew-line, #screen-review .brew-sum { padding-left: 0; padding-right: 0; }
     .rv-row.ey { grid-template-columns: minmax(0, 1fr) 36px 30px 34px 30px; }
     .rv-row .dim { color: var(--tertiary); font-weight: 500; }
     .rv-bag.mark .rv-name { color: var(--accent); }
-    .rk { display: flex; align-items: baseline; gap: 10px; width: 100%; background: none; border: none; border-top: 0.5px solid var(--hairline);
-      font-family: inherit; font-size: 13px; line-height: 17px; color: var(--secondary); text-align: left; padding: 9px 0; cursor: pointer; }
-    .rk b { color: var(--ink); font-weight: 600; min-width: 48px; }
-    .rk i { font-style: normal; min-width: 44px; }
-    .rk::after { content: '›'; margin-left: auto; color: var(--tertiary); }
     /* Two or three views of one screen (Review list, Analyze) */
     .seg { display: flex; gap: 2px; background: #1C1C1E; border-radius: 9px; padding: 2px; margin-bottom: 10px; }
     .seg button { flex: 1; background: none; border: none; border-radius: 7px; font-family: inherit; font-size: 13px; line-height: 17px;
@@ -980,6 +923,7 @@
     .an-rank .s { color: var(--ink); font-weight: 600; }
     .an-group { display: flex; gap: 5px; }
     .an-group .rv-chip { flex: 1 1 auto; padding: 6px 4px; }
+    #screen-analyze .rv-top { padding-top: 12px; }
     .an-say { font-size: 14px; line-height: 20px; color: var(--ink); }
     .an-say b { color: var(--accent); font-weight: 600; }
     .an-chart { margin-top: 14px; }
@@ -999,17 +943,16 @@
     .an-cmp { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 4px; }
     .an-cmp th { font-size: 11px; line-height: 14px; font-weight: 600; color: var(--secondary); text-align: right; padding: 6px 0 7px;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .an-cmp th:first-child { width: 21%; }
+    .an-cmp th:first-child { width: 20%; }
+    .an-cmp.bag th:first-child { width: 17%; }
+    .an-cmp.bag th:last-child { width: 32%; }
+    .an-cmp.bag td:last-child { font-size: 13px; }
     .an-cmp td { font-size: 14px; line-height: 17px; font-weight: 600; text-align: right; padding: 8px 0; border-top: 0.5px solid var(--hairline); white-space: nowrap; }
     .an-cmp td:first-child { text-align: left; font-size: 12px; font-weight: 500; color: var(--secondary); }
     .an-cmp td small { font-size: 11px; font-weight: 500; color: var(--tertiary); }
     .an-cmp td:last-child { color: var(--secondary); font-weight: 500; }
     .an-cmp td.hot { color: var(--accent); font-weight: 600; }
-    .an-cmp .f td { padding: 0; border: none; }
-    .an-cmp .first td { border-top: 1px solid rgba(235,235,245,0.28); }
-    .an-pick { display: block; width: 100%; background: none; border: none; font-family: inherit; font-size: 13px; line-height: 17px; font-weight: 500;
-      color: var(--secondary); text-align: right; padding: 7px 0 7px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-    .an-pick.on { color: var(--accent); }
+    .an-side { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--secondary); }
     .an-link { background: none; border: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
     .an-link::after { content: ' ›'; color: var(--tertiary); }
     .filt-opts { max-height: 55dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -1017,6 +960,11 @@
       border-bottom: 0.5px solid var(--hairline); font-family: inherit; font-size: 16px; color: var(--ink); text-align: left; padding: 12px 0; cursor: pointer; }
     .filt-opts button.on { color: var(--accent); }
     .filt-opts span { font-size: 13px; color: var(--tertiary); }
+    .filt-opts .set span { font-size: 16px; color: var(--accent); }
+    .filt-foot { display: flex; gap: 10px; margin-top: 16px; }
+    .filt-opts .filt-foot button { flex: 1; display: block; width: auto; margin: 0; text-align: center; border-radius: 999px; padding: 13px 8px; font-weight: 600;
+      background: #2C2C2E; }
+    .filt-opts .filt-foot .ed-done { flex: 2; background: var(--accent); color: #100A06; }
 
     /* ───────────────────────── Dark theme (default) ─────────────────────────
        "Black Magic" is a true-black app — dark is the only theme (applies
@@ -1038,7 +986,7 @@
       .app { background: #0B0B0C; }
       /* Hairline-gap grid cells were #fff — match the app bg so the 0.5px gaps
          read as dividers (like an iOS grouped list on black). */
-      .stats-grid .stat-cell, .bottom-stat, .sens-cell { background: #0B0B0C; }
+      .stats-grid .stat-cell, .bottom-stat { background: #0B0B0C; }
 
       /* Surfaces that were #fff → elevated dark. */
       .ed-sheet, .ac-list, .act-btn, .ed-big button,
@@ -1080,7 +1028,7 @@
       .brew-card .bc-name, .ac-item { color: var(--ink); }
       .text-field input, .text-field textarea { color: var(--ink); }
       .bean-cell .label, .text-field .label, .bean-section-label, .verdict-row .label,
-      .brew-card .bc-stats, .brew-card .bc-num { color: var(--secondary); }
+      .brew-card .bc-stats { color: var(--secondary); }
       .history-empty { color: var(--tertiary); }
 
       /* Placeholders */
@@ -1103,11 +1051,11 @@
 
    <!-- Five constant tabs (v15) — the only navigation; they take the old title row -->
    <nav class="tabs" id="tabs" aria-label="Main">
+     <button type="button" data-tab="tools">Assume</button>
      <button type="button" data-tab="plan">Plan</button>
      <button type="button" data-tab="brew">Brew</button>
      <button type="button" data-tab="review">Review</button>
      <button type="button" data-tab="analyze">Analyze</button>
-     <button type="button" data-tab="tools">Assume</button>
    </nav>
 
    <!-- ══ BREW SCREEN ══ -->
@@ -1246,26 +1194,20 @@
 
    <!-- ══ COFFEE PICKER ══ (opened by the Brew screen's coffee bar) -->
    <section id="screen-bean" class="screen scroll" hidden>
-      <!-- Backup lives HERE too (not just Assume): the pill goes amber when the last
-           backup is older than the threshold. -->
-      <div class="bean-actions">
-        <button class="tools-data-btn" id="btn-new-bean" type="button">＋ new bean</button>
-        <button class="tools-data-btn" id="btn-backup-bean" type="button">backup</button>
-      </div>
       <div class="bean-list" id="bean-list"></div>
    </section>
 
-   <!-- ══ PLAN ══ a new bean + its first-cup recipe; the same form edits an existing
-        bean (.editing: opened from Review, swaps the recipe sources for the verdict) -->
+   <!-- ══ PLAN ══ the bean form: a new bean, or an existing one (.editing, opened from
+        Review: adds the verdict). No analysis here; peers live in Review. -->
    <section id="screen-plan" class="screen scroll" hidden>
 
     <!-- Identity -->
-    <input class="bean-name" id="bean-name" type="text" placeholder="Coffee" autocomplete="off">
+    <input class="bean-name" id="bean-name" type="text" placeholder="Bean name" autocomplete="off">
     <div class="ac">
       <input class="roaster" id="bean-roaster" type="text" placeholder="Roaster" autocomplete="off">
     </div>
 
-    <!-- What the peer search reads: Country | Process · Varietal (+ Roast Date) -->
+    <!-- Country | Process · Region | Varietal · Roast Date | Bags @ Size -->
     <div class="bean-grid">
       <div class="bean-cell">
         <span class="label">Country</span>
@@ -1280,6 +1222,12 @@
         </div>
       </div>
       <div class="bean-cell">
+        <span class="label">Region</span>
+        <div class="ac">
+          <input class="value-input" id="bean-region" type="text" placeholder="–" autocomplete="off">
+        </div>
+      </div>
+      <div class="bean-cell">
         <span class="label">Varietal</span>
         <div class="ac">
           <input class="value-input" id="bean-varietal" type="text" placeholder="–" autocomplete="off">
@@ -1289,69 +1237,56 @@
         <span class="label">Roast Date</span>
         <input class="value-input bean-date" id="bean-roast" type="date">
       </div>
-    </div>
-
-    <button type="button" class="plan-more" id="plan-more" aria-expanded="false">Region, bags, roaster notes ›</button>
-    <div id="plan-extra" hidden>
-      <div class="bean-grid">
-        <div class="bean-cell">
-          <span class="label">Region</span>
-          <div class="ac">
-            <input class="value-input" id="bean-region" type="text" placeholder="–" autocomplete="off">
-          </div>
-        </div>
-        <div class="bean-cell">
-          <span class="label">Bags @ Size</span>
-          <div class="bags-vol">
-            <button type="button" class="field bags-count" data-f="bean-bagcount"></button>
-            <input type="hidden" id="bean-bagcount">
-            <span class="bags-at">@</span>
-            <div class="ac bags-size">
-              <input class="value-input" id="bean-bagsize" type="text" placeholder="250g" autocomplete="off">
-            </div>
+      <div class="bean-cell">
+        <span class="label">Bags @ Size</span>
+        <div class="bags-vol">
+          <button type="button" class="field bags-count" data-f="bean-bagcount"></button>
+          <input type="hidden" id="bean-bagcount">
+          <span class="bags-at">@</span>
+          <div class="ac bags-size">
+            <input class="value-input" id="bean-bagsize" type="text" placeholder="250g" autocomplete="off">
           </div>
         </div>
       </div>
-      <div class="text-field">
-        <span class="label">Roaster Notes</span>
-        <textarea id="bean-rnotes" rows="1" placeholder="From the bag…"></textarea>
-      </div>
     </div>
 
-    <!-- Recipe: for a new bean, three sources to start from; then the editable cells.
-         A new bean shows the five that matter for cup 1 (the rest follow the source). -->
-    <div class="plan-label" id="plan-recipe-label">First cup recipe</div>
-    <div class="plan-src plan-new" id="plan-src"></div>
+    <div class="text-field">
+      <span class="label">Roaster Notes</span>
+      <textarea id="bean-rnotes" rows="1" placeholder="From the bag…"></textarea>
+    </div>
+
+    <!-- New bean: starts from the default recipe, or from the last bag of the same coffee
+         (then, and only then, #plan-again says so). -->
+    <div class="bean-section-label" id="plan-recipe-label">First cup recipe</div>
+    <p class="plan-again plan-new" id="plan-again" hidden></p>
     <div class="stats-grid best-grid">
-      <div class="stat-cell" data-c="dose"><span class="label">Dose</span>
+      <div class="stat-cell"><span class="label">Dose</span>
         <button type="button" class="field" data-f="best-dose"></button>
         <input type="hidden" id="best-dose"></div>
-      <div class="stat-cell" data-c="grind"><span class="label">Grind</span>
+      <div class="stat-cell"><span class="label">Grind</span>
         <button type="button" class="field" data-f="best-grindx"></button>
         <input type="hidden" id="best-grind">
         <input type="hidden" id="best-grinder"></div>
-      <div class="stat-cell plan-edit"><span class="label">Agitate</span>
+      <div class="stat-cell"><span class="label">Agitate</span>
         <button type="button" class="field" data-f="best-agitate"></button>
         <input type="hidden" id="best-agitate"></div>
-      <div class="stat-cell" data-c="contact"><span class="label">Contact</span>
+      <div class="stat-cell"><span class="label">Contact</span>
         <button type="button" class="field" data-f="best-contact"></button>
         <input type="hidden" id="best-contact"></div>
-      <div class="stat-cell" data-c="water"><span class="label">Water</span>
+      <div class="stat-cell"><span class="label">Water</span>
         <button type="button" class="field" data-f="best-water"></button>
         <input type="hidden" id="best-water"></div>
-      <div class="stat-cell" data-c="bloom"><span class="label">Bloom+X</span>
+      <div class="stat-cell"><span class="label">Bloom+X</span>
         <button type="button" class="field" data-f="best-bloomx"></button>
         <input type="hidden" id="best-bloom">
         <input type="hidden" id="best-extra"></div>
-      <div class="stat-cell plan-edit"><span class="label">Pour Δ</span>
+      <div class="stat-cell"><span class="label">Pour Δ</span>
         <button type="button" class="field" data-f="best-decay"></button>
         <input type="hidden" id="best-decay"></div>
-      <div class="stat-cell plan-edit"><span class="label">Target</span>
+      <div class="stat-cell"><span class="label">Target</span>
         <button type="button" class="field" data-f="best-target"></button>
         <input type="hidden" id="best-target"></div>
     </div>
-    <p class="plan-why plan-new" id="plan-why"></p>
-    <div class="plan-new" id="plan-peers"></div>
 
     <!-- Your verdict: Bean★ + TDS aim + the evolving tasting note (all live on the bean) -->
     <div class="verdict-row plan-edit">
@@ -1377,6 +1312,7 @@
       <button type="button" class="btn-save secondary" id="btn-cancel-bean">cancel</button>
       <button type="button" class="btn-save" id="btn-update-bean">update bean</button>
     </div>
+    <button type="button" class="plan-del plan-edit" id="btn-delete-bean">delete bean</button>
 
    </section>
 
@@ -1390,10 +1326,12 @@
        <button type="button" data-tab="marg">Marginals</button>
        <button type="button" data-tab="steady">Consistency</button>
        <button type="button" data-tab="taste">Taste</button>
+       <button type="button" data-tab="cmp">Compare</button>
      </div>
      <div id="an-marg"></div>
      <div id="an-steady"></div>
-     <div id="an-taste"><div id="an-rank"></div><div id="an-compare"></div></div>
+     <div id="an-taste"></div>
+     <div id="an-cmp"></div>
    </section>
 
    <!-- ══ ASSUME ══ (ids keep the old "tools" name) -->
@@ -1442,11 +1380,12 @@
           <button type="button" class="field" data-f="def-target"></button>
           <input type="hidden" id="def-target"></div>
       </div>
-      <!-- Marginal sensitivities — Δdose/Δbloom that hold TDS + contact constant when
-           a flavor variable (grind/temp/contact) moves; applied as DIFFERENCES from
-           the bean's best recipe, so the base row's anchor cancels out. -->
-      <div class="bean-section-label sens-label def-title">Marginal sensitivities (EG0 = EG1 + <button type="button" class="field" data-f="grind-offset"></button>)<input type="hidden" id="grind-offset"></div>
       <div id="sens-tables"></div>
+      <div class="set-rows">
+        <button type="button" class="set-row field" data-f="grind-offset"></button>
+        <input type="hidden" id="grind-offset">
+        <button type="button" class="set-row" id="btn-sens"><span>Sensitivities</span><i>in Analyze ›</i></button>
+      </div>
 
       <!-- Data. Restore also accepts the past-bags file (summaries of the bags brewed
            before Black Magic); that one only adds to Review/Plan, it replaces nothing else. -->
@@ -1464,7 +1403,7 @@
            TAP: swaps to a layout diagnostic — a hidden probe bean-card is laid
            out and its real geometry (heights, computed font/line sizes, gaps)
            replaces the stamp, so the device reports its own numbers. -->
-      <div class="tools-version" id="tools-version">v15.4 · cache v88</div>
+      <div class="tools-version" id="tools-version">v16 · cache v89</div>
     </div>
    </section>
 
@@ -1484,7 +1423,7 @@
     <button type="button" class="ed-done" id="ed-done">Done</button>
   </div></div>
 
-  <!-- Filter sheet (Review) -->
+  <!-- Filter sheet (Review + Analyze) -->
   <div class="ed-bg" id="filt-bg"><div class="ed-sheet">
     <h3 id="filt-title">Country</h3>
     <div class="filt-opts" id="filt-opts"></div>
@@ -1804,38 +1743,14 @@
       const bestT = parseFloat(best.brewTarget);
       return (curT > 0 && bestT > 0) ? curT / bestT : 1;
     }
-    // Standardized dose & bloom (bean list): the bean's best translated to the
-    // Tools DEFAULT recipe — aim normalized (dose ∝ TDS aim, 1st order) and the
-    // grind/water/contact sensitivity corrections removed. Cross-bean comparable
-    // ("what would this bean take on the standard recipe") — the raw material for
-    // seeding a new bean from similar past beans. Computed at render time from
-    // the live tables, so the numbers improve as the sensitivities are refined.
-    function standardizedDoseBloom(b){
-      const def = getDefaultRecipe();
-      const best = beanToRecipe(b);
-      let dose = parseFloat(best.dose), bloom = parseFloat(best.bloom);
-      if (isNaN(dose) && isNaN(bloom)) return null;
-      const s = getSens();
-      const aimB = parseFloat(best.tdsAim) > 0 ? parseFloat(best.tdsAim) : s.tdsTarget;
-      const aimD = parseFloat(def.tdsAim)  > 0 ? parseFloat(def.tdsAim)  : s.tdsTarget;
-      if (!isNaN(dose) && aimB > 0) dose *= aimD / aimB;
-      ['grind','water','contact'].forEach(k => {
-        const bv = sensLevel(k, best, s), dv = sensLevel(k, def, s);
-        if (isNaN(bv) || isNaN(dv) || bv === dv) return;
-        const fd = sensAt(s[k], dv), fb = sensAt(s[k], bv);
-        if (!isNaN(dose))  dose  += fd.dose  - fb.dose;
-        if (!isNaN(bloom)) bloom += fd.bloom - fb.bloom;
-      });
-      return { dose: isNaN(dose) ? null : dose, bloom: isNaN(bloom) ? null : bloom };
-    }
-    // Tools table UI — built dynamically (3 vars × 5 levels × Δdose/Δbloom cells),
-    // each cell a normal tap-to-edit field wired into FX.
+    // Sensitivity stores (3 vars × 5 levels × Δdose/Δbloom), each wired into FX so the
+    // shared editor can open it. The one visible table is Analyze ▸ Marginals.
     // Temp + contact display REVERSED (hot→cold, long→short) so every table's zero
     // anchor lands in the 2nd column: 8 | 208° | 4:30 line up down the screen.
     const SENS_VARS = [
-      { key: 'grind',   name: 'EG0 #',   fmt: v => String(v) },
-      { key: 'water',   name: 'Temp',    fmt: v => v + '°', rev: true },
-      { key: 'contact', name: 'Contact', fmt: v => fmtMS(v), rev: true }
+      { key: 'grind',   fmt: v => String(v) },
+      { key: 'water',   fmt: v => v + '°', rev: true },
+      { key: 'contact', fmt: v => fmtMS(v), rev: true }
     ];
     const SENS_FX = {
       d: { label: 'Δ dose',  step: 0.1, dec: 1, trim: 1, min: -9,  max: 9,  unit: 'g',  presets: [-0.4, -0.2, 0.2, 0.4], type: 'num' },
@@ -1860,24 +1775,7 @@
       FX['grind-offset'] = { label: 'EG0 minus EG1', step: 0.1, dec: 1, trim: 1, min: -9, max: 9, presets: [3.5, 3.7, 4, 4.3], type: 'num' };
       document.getElementById('grind-offset').value = String(s.grindOffset);
       SENS_VARS.forEach(v => {
-        const idx = s[v.key].levels.map((_, i) => i);
-        if (v.rev) idx.reverse();          // display order only — storage stays ascending
-        const g = document.createElement('div'); g.className = 'sens-grid';
-        let html = '<div class="sens-cell sens-var">' + v.name + '</div>' +
-          idx.map(i => '<div class="sens-cell sens-lvl">' + v.fmt(s[v.key].levels[i]) + '</div>').join('');
-        // The anchor level's Δ is 0 by definition (getSens re-zeros every row
-        // there) — render it static/uneditable so it can't be nudged off zero.
-        const ai = s[v.key].levels.indexOf(SENS_ANCHOR[v.key]);
-        [['d', 'Δ dose'], ['b', 'Δ bloom']].forEach(([suf, nm]) => {
-          html += '<div class="sens-cell sens-name">' + nm + '</div>' +
-            idx.map(i => {
-              const id = 'sens-' + v.key + '-' + i + '-' + suf;
-              if (i === ai) return '<div class="sens-cell"><span class="sens-zero">0</span><input type="hidden" id="' + id + '"></div>';
-              return '<div class="sens-cell"><button type="button" class="field" data-f="' + id + '"></button><input type="hidden" id="' + id + '"></div>';
-            }).join('');
-        });
-        g.innerHTML = html;
-        wrap.append(g);
+        wrap.insertAdjacentHTML('beforeend', s[v.key].levels.map((_, i) => ['d', 'b'].map(x => '<input type="hidden" id="sens-' + v.key + '-' + i + '-' + x + '">').join('')).join(''));
         s[v.key].levels.forEach((l, i) => {
           const di = 'sens-' + v.key + '-' + i + '-d', bi = 'sens-' + v.key + '-' + i + '-b';
           FX[di] = SENS_FX.d; FX[bi] = SENS_FX.b;
@@ -1887,15 +1785,19 @@
           // the brew screen's ideal numbers track the table in real time.
           document.getElementById(di).addEventListener('change', sensChanged);
           document.getElementById(bi).addEventListener('change', sensChanged);
-          renderField(di); renderField(bi);
         });
       });
       ['sens-tds','grind-offset'].forEach(id => {
-        document.getElementById(id).addEventListener('change', () => { persistSens(); autoSuggestDoseBloom(); });
+        document.getElementById(id).addEventListener('change', () => { persistSens(); autoSuggestDoseBloom(); showOffset(); });
         renderField(id);
       });
     }
+    // The offset reads as a settings row; renderField paints first, so repaint after it
+    function showOffset(){
+      setTimeout(() => { document.querySelector('[data-f="grind-offset"]').innerHTML = '<span>Old grinder dial</span><i>EG0 = EG1 + ' + getSens().grindOffset + '</i>'; });
+    }
     buildSensTables();
+    showOffset();
     function sensChanged(){
       persistSens(); autoSuggestDoseBloom();
       if (currentScreen === 'analyze') renderAnalyze();
@@ -2340,6 +2242,7 @@
         // no elapsed, so the button reads "start") — don't present its phantom
         // Time Δ: the timer opens in the reset "Ready" state.
         timeDisplay.value = '';
+        aimReview(beanKey(currentBean));
         return;
       }
       // No unsaved draft (e.g. a clean app launch — TFD fully closes/reopens to
@@ -2900,6 +2803,12 @@
 
       const live = beanBrews[0].beanId ? liveBean(beanBrews[0].beanId) : null;
       const base = live ? beanToRecipe(live) : defRec;   // rows read against the bean's best
+      // The newest cup leads, right above the ★ estimate it is read against, and is left
+      // out of its group below (it still counts there).
+      const latest = beanBrews.reduce((a, b) => String(b.savedAt) > String(a.savedAt) ? b : a);
+      const top = makeLine(latest, brewRatingOf(latest) === 0, base);
+      top.classList.add('latest');
+      list.appendChild(top);
       const bestSig = live ? recipeSig(base) : null;
       const groups = new Map();          // sig → rated cups (ignores held aside)
       const ignored = [];
@@ -2958,11 +2867,11 @@
           '<span class="bs-val">' + (est.bloom == null || isNaN(est.bloom) ? '–' : esc(String(Math.round(est.bloom)))) + '</span>' +
           '<span class="bl-dev"></span>';
         list.appendChild(sum);
-        cups.forEach(r => list.appendChild(makeLine(r, false, base)));
+        cups.forEach(r => r !== latest && list.appendChild(makeLine(r, false, base)));
         endGroup();
       });
-      newestFirst(pile).forEach(r => list.appendChild(makeLine(r, false, base)));
-      newestFirst(ignored).forEach(r => list.appendChild(makeLine(r, true, base)));
+      newestFirst(pile).forEach(r => r !== latest && list.appendChild(makeLine(r, false, base)));
+      newestFirst(ignored).forEach(r => r !== latest && list.appendChild(makeLine(r, true, base)));
       endGroup();
     }
 
@@ -3028,12 +2937,17 @@
       }
       flashSaved();
       clearForNextBrew();        // labelLocked keeps "saved ✓" visible during this
+      // Then straight to this bean in Review, newest cup on top. The short wait shows the
+      // "saved ✓" and keeps this tap from landing on the screen that replaces the button.
+      const key = beanKey(currentBean);
+      if (key) setTimeout(() => { if (currentScreen === 'brew') openReview(key); }, 600);
     }
 
     // Bottom button — tap: start / stop / save (a tap when stopped saves the brew
     // instantly; false saves are easy enough to edit/delete from History).
     bindPressable($('btn-save'), {
       onTap: () => {
+        if (labelLocked) return;      // "saved ✓" is up: a second tap must not start a countdown
         if (inCountdown) { inCountdown = false; cancelCountdownAudio(); render(0); }
         else if (running) {
           running = false; lastTs = null;
@@ -3125,6 +3039,7 @@
       saveDraft();
       closeBrewActions();
       showScreen('brew');
+      aimReview(beanKey(currentBean));   // after showScreen, which stores the old page's place
       growNotes();   // size notes AFTER the brew screen is visible — a hidden textarea
                      // measures 0 and would collapse the Bean note to one line.
     }
@@ -3172,7 +3087,7 @@
       closeBrewActions();
       setBrews(getBrews().filter(b => b.id !== r.id));
       recomputeBeanEstimate(r.beanId);   // a botched cup leaves the cohort with it
-      renderReview(true);
+      renderReview($('screen-review').scrollTop);
     });
     $('brew-act-cancel').addEventListener('click', closeBrewActions);
     $('brew-act-bg').addEventListener('click', e => { if (e.target.id === 'brew-act-bg') closeBrewActions(); });
@@ -3283,7 +3198,7 @@
     }
     function updateBackupPill() {
       const stale = backupStale();
-      ['btn-backup-bean', 'btn-backup'].forEach(id => $(id).classList.toggle('stale', stale));
+      $('btn-backup').classList.toggle('stale', stale);
       document.querySelector('#tabs [data-tab="tools"]').classList.toggle('stale', stale);   // dot on Assume
     }
     function stampBackup() {
@@ -3356,19 +3271,14 @@
       btn.textContent = 'saved ✓';
       setTimeout(() => { btn.textContent = orig; }, 1400);
     });
-    // Bean-page twin of the Tools backup button (the everyday reminder surface)
-    $('btn-backup-bean').addEventListener('click', () => {
-      exportJSON();
-      const btn = $('btn-backup-bean');
-      btn.textContent = 'saved ✓';
-      setTimeout(() => { btn.textContent = 'backup'; }, 1400);
-    });
     $('btn-restore').addEventListener('click', () => $('restore-file').click());
     $('restore-file').addEventListener('change', e => {
       const file = e.target.files[0];
       if (file) { const reader = new FileReader(); reader.onload = () => importJSON(reader.result); reader.readAsText(file); }
       e.target.value = '';   // allow re-importing the same file
     });
+
+    $('btn-sens').addEventListener('click', () => { anTab = 'marg'; showScreen('analyze'); });
 
     // ── Layout diagnostic: tap the version stamp → the device measures a
     // hidden probe bean-card and reports its own geometry (chasing the iOS
@@ -3382,7 +3292,7 @@
       probe.style.cssText = 'position:fixed;left:0;top:0;width:360px;visibility:hidden;pointer-events:none';
       probe.innerHTML = '<div class="brew-card"><div class="bc-top"><div class="bc-main">' +
         '<span class="bc-name">Roaster Probe Bean</span><div class="bc-stats">Peru · W · 5/22/26</div>' +
-        '</div><div class="bc-cols"><span class="bc-num">24.0g</span><span class="bc-num">90ml</span><span class="bc-rating">92</span></div></div></div>';
+        '</div><span class="bc-rating">92</span></div></div>';
       document.body.appendChild(probe);
       const q = s => probe.querySelector(s);
       const card = q('.brew-card'), name = q('.bc-name'), stats = q('.bc-stats'),
@@ -3414,9 +3324,9 @@
       const tab = name === 'bean' ? 'brew' : name;
       document.querySelectorAll('#tabs button').forEach(b =>
         b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-      if (name === 'bean')   { renderBeanList(); updateBackupPill(); }
+      if (name === 'bean')   renderBeanList();
       if (name === 'tools')  { loadDefaultRecipeFields(); showPastCount(); }
-      if (name === 'review') renderReview(true);
+      if (name === 'review') renderReview(reviewY);
       if (name === 'plan')   openPlan();
       if (name === 'analyze') renderAnalyze();
     }
@@ -3639,6 +3549,7 @@
     $('btn-save-bean').addEventListener('click', () => saveNewBean(() => openReview(null)));
     $('btn-save-brew').addEventListener('click', () => saveNewBean(brewFromBean));
     $('btn-update-bean').addEventListener('click', () => { if (saveBean()) { endBeanEdit(); showScreen('review'); } });
+    $('btn-delete-bean').addEventListener('click', () => { const b = liveBean(editingBeanId); if (b) deleteBean(b); });
     $('btn-cancel-bean').addEventListener('click', () => showScreen('review'));   // leaving Plan ends the edit
 
     function populateBeanForm(b) {
@@ -3669,7 +3580,7 @@
     function setPast(arr) { localStorage.setItem(PAST_KEY, JSON.stringify(arr)); }
     function showPastCount() {
       const n = getPast().length;
-      $('past-count').textContent = n ? n + ' past bags loaded (from before Black Magic)'
+      $('past-count').textContent = n ? n + ' bags from before Black Magic included'
         : 'No past bags loaded. Tap restore and choose black-magic-past-bags.json.';
     }
 
@@ -3803,26 +3714,25 @@
     }
 
     // ── Plan: a new bean and its first-cup recipe ────────────────
-    // Three sources: Last time (an earlier bag of this coffee) → Similar (the peers' usual
-    // recipe) → Default (Assume). The first one available loads by itself as the bean is
-    // typed in; a tap picks another. Hand-edited cells are never overwritten by typing.
+    // The recipe starts at the default (Assume). If this coffee was bought before, it
+    // starts at that bag's recipe and one line says so, with a way back to the default.
+    // Hand-edited cells are never overwritten by typing.
     const PLAN_IDS = ['bean-name', 'bean-roaster', 'bean-country', 'bean-region', 'bean-process', 'bean-varietal',
       'bean-roast', 'bean-bagsize', 'bean-bagcount', 'bean-rnotes'];
-    let planBags = [], planSrc = null, planOff = {}, planLoaded = null, planStash = null;
+    let planBags = [], planSkip = false, planLoaded = null, planStash = null;
     const planCells = () => Object.fromEntries(BEST_GRID_FIELDS.map(k => [k, $(k).value]));
     const planEdited = () => !!planLoaded && BEST_GRID_FIELDS.some(k => $(k).value !== planLoaded[k]);
     function setPlanMode(edit) {
       $('screen-plan').classList.toggle('editing', edit);
       $('plan-recipe-label').textContent = edit ? 'Best recipe' : 'First cup recipe';
-      $('plan-extra').hidden = !edit;
-      $('plan-more').setAttribute('aria-expanded', 'false');
+      $('plan-again').hidden = true;      // refreshPlan() brings it back for a repeat
     }
     function newBeanForm() {
       clearBeanForm();
       $('bean-bagsize').value = '250g';      // default bag size
       $('bean-bagcount').value = '1'; renderField('bean-bagcount');   // default to one bag
       editingBeanId = null;
-      planSrc = null; planOff = {}; planLoaded = null;
+      planSkip = false; planLoaded = null;
       setPlanMode(false);
       setBeanRecipeFields(getDefaultRecipe());
     }
@@ -3833,7 +3743,7 @@
     }
     // Editing a saved bean borrows the form; a half-entered new bean waits in planStash.
     function editBean(b) {
-      planStash = { vals: Object.fromEntries(PLAN_IDS.map(id => [id, $(id).value])), cells: planCells(), src: planSrc, off: planOff, loaded: planLoaded };
+      planStash = { vals: Object.fromEntries(PLAN_IDS.map(id => [id, $(id).value])), cells: planCells(), skip: planSkip, loaded: planLoaded };
       populateBeanForm(b);
       editingBeanId = b.id;
       setPlanMode(true);
@@ -3846,76 +3756,34 @@
       const p = planStash; planStash = null;
       PLAN_IDS.forEach(id => $(id).value = p.vals[id]); renderField('bean-bagcount');
       BEST_GRID_FIELDS.forEach(k => { $(k).value = p.cells[k]; renderField(k); });
-      planSrc = p.src; planOff = p.off; planLoaded = p.loaded;
+      planSkip = p.skip; planLoaded = p.loaded;
       updateBestHighlights();
     }
     function refreshPlan(reload) {
       if (editingBeanId) return;
-      const f = { key: '' };
-      ['name', 'roaster', 'country', 'varietal', 'process'].forEach(k => f[k] = $('bean-' + k).value.trim());
-      const def = getDefaultRecipe(), off = getSens().grindOffset;
-      const defBag = { grind: eg1Dial(def, off), dial: def.grind + ' ' + def.grinder, water: def.water };
-      const earlier = earlierBags(f, planBags), last = earlier[0];
-      // Peer filter: what startFilter suggests, unless a chip was tapped
-      const keys = ['country', 'varietal', 'process'].filter(k => f[k]), auto = startFilter(f, planBags), pf = {};
-      keys.forEach(k => { if (k in planOff ? !planOff[k] : auto[k]) pf[k] = f[k]; });
-      const peers = Object.keys(pf).length ? planBags.filter(b => b.counts && bagMatch(b, pf)).sort((a, b) => a.date < b.date ? 1 : -1) : [];
-      const G = groupOf(peers), U = G.usual;
-      const avail = { last: !!last, peers: !!U, def: true };
-      const src = planSrc && avail[planSrc] ? planSrc : last ? 'last' : U ? 'peers' : 'def';
-      const bloomGuess = String(Math.round(G.bloom ?? numOr(def.bloom)));
+      const f = {};
+      ['name', 'roaster', 'varietal', 'process'].forEach(k => f[k] = $('bean-' + k).value.trim());
+      const def = getDefaultRecipe(), last = earlierBags(f, planBags)[0], use = last && !planSkip;
       // A log bag's own bloom is reused for a year; before that the log's blooms ran too high
-      const lastBloom = !last ? null : last.bloom ?? (Date.now() - Date.parse(last.date) < 365 * 86400000 ? last.bloomLog : null);
-      const rec = src === 'def' ? def
-        : src === 'peers' ? Object.assign({}, def, { grind: String(U.grind), grinder: 'EG1', water: String(U.water), contact: String(U.contact), dose: fx(G.dose, 1), bloom: bloomGuess })
-        : Object.assign({}, last.bean ? beanToRecipe(last.bean) : def, { grind: String(last.grind), grinder: 'EG1', water: String(last.water),
-            contact: String(last.contact), dose: fx(last.dose, 1), bloom: lastBloom == null ? bloomGuess : String(Math.round(lastBloom)) });
+      const bloom = !last ? null : last.bloom ?? (Date.now() - Date.parse(last.date) < 365 * 86400000 ? last.bloomLog : null);
+      const rec = !use ? def : Object.assign({}, last.bean ? beanToRecipe(last.bean) : def, { grind: String(last.grind), grinder: 'EG1',
+        water: String(last.water), contact: String(last.contact), dose: fx(last.dose, 1), bloom: bloom == null ? def.bloom : String(Math.round(bloom)) });
       if (reload || !planEdited()) { setBeanRecipeFields(rec); planLoaded = planCells(); }
-      const edited = planEdited();
-
-      const btn = (k, title, line) => '<button type="button" data-src="' + k + '"' + (src === k && !edited ? ' class="on"' : '') + (avail[k] ? '' : ' disabled') +
-        '><b>' + title + '</b><span>' + esc(line) + '</span></button>';
-      $('plan-src').innerHTML = btn('last', 'Last time', last ? recText(last) + ' · ' + fmtMonth(last.date) : 'new to you') +
-        btn('peers', 'Similar', U ? U.grind + '/' + U.water + ' · ' + plural(G.n, 'bag') : 'none yet') + btn('def', 'Default', recText(defBag));
-      let why;
-      if (edited) why = 'Changed by hand. Tap a source above to start over.';
-      else if (src === 'last') {
-        why = 'You’ve had this ' + (earlier.length === 1 ? 'once' : earlier.length === 2 ? 'twice' : earlier.length + ' times') + ', last in <b>' + fmtMonth(last.date) + '</b> (' + plural(last.cups, 'cup') + ').';
-        if (f.process && last.process && lc(f.process) !== lc(last.process)) why += ' That one was ' + esc(lc(last.process)) + '; this is ' + esc(lc(f.process)) + '.';
-      } else if (src === 'peers') why = '<b>' + U.n + ' of ' + G.n + '</b> similar bags ended at ' + U.grind + '/' + U.water + '/' + fmtMS(U.contact) + '. Dose is their average' +
-        (G.bloom == null ? '.' : '; bloom comes from ' + plural(G.taste, 'Black Magic bag') + '.');
-      else why = 'Your default recipe from Assume.';
-      if (!edited && ((src === 'last' && lastBloom == null) || (src === 'peers' && G.bloom == null)))
-        why += G.bloom == null ? ' Bloom is your default, since blooms in your older bags ran higher.' : ' Bloom comes from similar Black Magic bags, since blooms in your older bags ran higher.';
-      $('plan-why').innerHTML = why;
-
-      $('plan-peers').innerHTML = !keys.length ? '' :
-        '<div class="plan-label">Similar bags<i>tap a filter off to widen</i></div><div class="rv-chips">' +
-        keys.map(k => '<button type="button" class="rv-chip' + (pf[k] ? ' on' : '') + '" data-pf="' + k + '" aria-pressed="' + !!pf[k] + '">' + esc(f[k]) + '</button>').join('') + '</div>' +
-        (peers.length ? '<div class="rv-row rv-head"><span>' + plural(peers.length, 'bag') + '</span><span>recipe</span><span>dose</span><span>blm</span><span>★</span></div>' +
-          peers.slice(0, 12).map(b => bagRow(b, true)).join('') + (peers.length > 12 ? '<p class="rv-foot">' + (peers.length - 12) + ' more in Review</p>' : '')
-          : '<p class="rv-empty">No bags match. Change the filters to widen the search.</p>');
+      const el = $('plan-again');
+      el.hidden = !last;
+      if (!last) return;
+      const on = use && !planEdited(), was = f.process && last.process && lc(f.process) !== lc(last.process) ? ' (' + esc(lc(last.process)) + ')' : '';
+      el.innerHTML = (on ? '<b>From your ' + fmtMonth(last.date) + ' bag</b>' + was : '<b>You had this in ' + fmtMonth(last.date) + '</b>' + was) +
+        ' <button type="button">' + (on ? 'use default' : 'use that recipe') + '</button>';
+      el.querySelector('button').onclick = () => { planSkip = on; refreshPlan(true); };
     }
-    ['bean-name', 'bean-roaster', 'bean-country', 'bean-varietal', 'bean-process'].forEach(id =>
+    ['bean-name', 'bean-roaster', 'bean-varietal', 'bean-process'].forEach(id =>
       ['input', 'change'].forEach(ev => $(id).addEventListener(ev, () => refreshPlan())));
     BEST_GRID_FIELDS.forEach(k => $(k).addEventListener('change', () => refreshPlan()));
-    $('plan-src').addEventListener('click', e => { const t = e.target.closest('button'); if (t) { planSrc = t.dataset.src; refreshPlan(true); } });
-    $('plan-peers').addEventListener('click', e => {
-      const t = e.target.closest('button'); if (!t) return;
-      if (t.dataset.pf) { planOff[t.dataset.pf] = t.classList.contains('on'); refreshPlan(); }
-      else if (t.dataset.bag) openReview(t.dataset.bag);
-    });
-    $('plan-more').addEventListener('click', () => {
-      const open = $('plan-extra').hidden;
-      $('plan-extra').hidden = !open;
-      $('plan-more').setAttribute('aria-expanded', String(open));
-      if (open) growBeanForm();
-    });
-    $('btn-new-bean').addEventListener('click', () => showScreen('plan'));
 
     // ── Review: every bag, then one bean against its peers ───────
     let reviewBag = null, reviewY = 0;
-    let listFilter = {}, peerFilter = {}, listSort = 'date', listDir = -1, listView = 'rec', listMark = null;
+    let bagView = 'cups', listFilter = {}, peerFilter = {}, listSort = 'date', listDir = -1, listView = 'rec', listMark = null;
     const SORTS = { date: b => b.date, recipe: b => b.grind == null || b.water == null ? null : b.grind * 1000 + b.water, dose: b => b.dose, bloom: b => b.bloom ?? b.bloomLog, rating: b => b.rating,
       ey: b => b.ey, sdE: b => b.sdE, blm: b => b.blm ?? b.blmLog, sdB: b => b.sdB };
     function sinceOptions() {
@@ -3923,19 +3791,23 @@
       const first = allBags().filter(b => b.bean && b.cups).map(b => b.date).sort()[0];
       return [['', 'Any date'], [back(1), 'Last year'], [back(2), 'Last 2 years'], [back(3), 'Last 3 years']].concat(first ? [[first, 'Black Magic only'], ['<' + first, 'Before Black Magic']] : []);
     }
-    function filterChips(f) {
-      const since = f.since && (sinceOptions().find(o => o[0] === f.since) || ['', 'Since ' + fmtMonth(f.since)])[1];
-      return '<div class="rv-chips">' + Object.entries(FILTERS).map(([k, t]) => '<button type="button" class="rv-chip' + (f[k] ? ' on' : '') + '" data-filt="' + k + '">' + esc(f[k] || t) + '</button>').join('') +
-        '<button type="button" class="rv-chip' + (since ? ' on' : '') + '" data-filt="since">' + esc(since || 'Dates') + '</button></div>';
+    const sinceText = f => f.since ? (sinceOptions().find(o => o[0] === f.since) || ['', 'Since ' + fmtMonth(f.since)])[1] : '';
+    const filterText = f => Object.keys(FILTERS).map(k => f[k]).concat(sinceText(f)).filter(Boolean).join(' · ');
+    const filterPill = (f, side) => '<button type="button" class="rv-chip filt' + (filterText(f) ? ' on' : '') + '" data-filt="' + (side || 'x') + '"><span>' + esc(filterText(f) || 'All bags') + '</span></button>';
+    const beanKey = b => b && b.id ? (liveBean(b.id) ? 'a' : 'o') + b.id : null;
+    // Point Review at a bag without going there. Picking a coffee to brew does this, so
+    // the Review tab always opens on the coffee in the cup; tapping it again lists all bags.
+    function aimReview(key) {
+      reviewBag = key; reviewY = 0; bagView = 'cups';
+      if (key) { const bags = allBags(), b = bags.find(x => x.key === key); peerFilter = b ? startFilter(b, bags) : {}; }
     }
     function openReview(key) {          // null = the full list
-      reviewBag = key; reviewY = 0;
-      if (key) { const bags = allBags(), b = bags.find(x => x.key === key); peerFilter = b ? startFilter(b, bags) : {}; }
+      aimReview(key);
       if (currentScreen === 'review') renderReview(); else showScreen('review');
       $('screen-review').scrollTop = reviewY = 0;
     }
-    function renderReview(keepPlace) {
-      const el = $('screen-review'), y = keepPlace ? (reviewY || el.scrollTop) : 0;
+    function renderReview(y = 0) {       // y = where to scroll to
+      const el = $('screen-review');
       const bags = allBags(), b = reviewBag && bags.find(x => x.key === reviewBag);
       if (reviewBag && !b) reviewBag = null;       // its last cup or the bean itself is gone
       b ? renderBagPage(el, b, bags) : renderBagList(el, bags);
@@ -3949,24 +3821,24 @@
         return x === y ? (a.date < b.date ? 1 : -1) : (x < y ? -1 : 1) * listDir;
       });
       const head = (k, t) => '<button type="button" data-sort="' + k + '"' + (listSort === k ? ' class="on"' : '') + '>' + t + (listSort === k ? (listDir < 0 ? '↓' : '↑') : '') + '</button>';
-      const seg = '<div class="seg">' + [['rec', 'Recipe'], ['ey', 'Extraction']].map(([k, t]) => '<button type="button" data-view="' + k + '"' + (listView === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>';
+      const any = filterText(listFilter), seg = '<div class="rv-top">' + filterPill(listFilter) + '<div class="seg">' + [['rec', 'Recipe'], ['ey', 'Extraction']].map(([k, t]) => '<button type="button" data-view="' + k + '"' + (listView === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div></div>';
       const none = '<p class="rv-empty">' + (bags.length ? 'No bags match these filters.' : 'No beans yet. Add one in Plan.') + '</p>';
       if (listView === 'ey') {
-        const withE = list.filter(b => b.counts && b.ey != null).length, withB = list.filter(b => b.counts && b.blm != null).length;
-        el.innerHTML = '<div class="rv-stick">' + seg + filterChips(listFilter) +
+        const withE = list.filter(b => b.counts && b.ey != null).length;
+        el.innerHTML = '<div class="rv-stick">' + seg +
           '<div class="rv-row ey rv-head">' + head('date', plural(list.length, 'bag') + ' by date') + head('ey', 'EY*') + head('sdE', 'sd') + head('blm', 'blm*') + head('sdB', 'sd') + '</div>' +
-          (withE ? '<div class="rv-row ey rv-avg"><span class="rv-main"><span class="rv-name">Average <i>(' + plural(withE, 'bag') + ')</i></span></span><span class="v">' + fx(G.ey, 1) + '</span><span class="v">' + fx2(G.sdE) +
+          (any && withE ? '<div class="rv-row ey rv-avg"><span class="rv-main"><span class="rv-name">Average <i>(' + plural(withE, 'bag') + ')</i></span></span><span class="v">' + fx(G.ey, 1) + '</span><span class="v">' + fx2(G.sdE) +
             '</span><span class="v">' + fx(G.blm, 0) + '</span><span class="v">' + fx(G.sdB, 1) + '</span></div>' : '') + '</div>' +
           (list.map(b => eyRow(b, b.key === listMark ? ' mark' : '')).join('') || none) +
-          (withE ? '<p class="rv-foot">* = what the bag would show on your default recipe, using your sensitivities. EY* is extraction, in %. Dim blooms come from your log. They ran higher in earlier years, so the average uses only Black Magic bags (' + withB + ').</p>' : '');
+          (withE ? '<p class="rv-foot">* = on your default recipe. Dim blooms come from your log and stay out of averages.</p>' : '');
         return;
       }
-      el.innerHTML = '<div class="rv-stick">' + seg + filterChips(listFilter) +
+      el.innerHTML = '<div class="rv-stick">' + seg +
         '<div class="rv-row rv-head">' + head('date', plural(list.length, 'bag') + ' by date') + head('recipe', 'recipe') + head('dose', 'dose') + head('bloom', 'blm') + head('rating', '★') + '</div>' +
-        (U ? '<div class="rv-row rv-avg"><span class="rv-main"><span class="rv-name">Typical <i>(' + U.n + ' at ' + U.grind + '/' + U.water + ')</i></span></span><span class="v">' + U.grind + '/' + U.water + '</span><span class="v">' + fx(G.dose, 1) +
+        (any && U ? '<div class="rv-row rv-avg"><span class="rv-main"><span class="rv-name">Typical <i>(' + U.n + ' of ' + G.n + ' bags)</i></span></span><span class="v">' + U.grind + '/' + U.water + '</span><span class="v">' + fx(G.dose, 1) +
           '</span><span class="v">' + fx(G.bloom, 0) + '</span><span class="v star">' + fx(G.rating, 0) + '</span></div>' : '') + '</div>' +
         (list.map(b => bagRow(b, false)).join('') || none) +
-        (U ? '<p class="rv-foot">Recipe is grind/temp, on the EG1 dial. Dim blooms come from your log. They ran higher in earlier years, so the Typical bloom and ★ use only Black Magic bags (' + G.taste + ').</p>' : '');
+        (U ? '<p class="rv-foot">Recipe is grind/temp, on the EG1 dial. Dim blooms come from your log and stay out of averages.</p>' : '');
     }
     // "Where does this bean sit?" among every bag, counted from whichever end is nearer
     const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
@@ -3974,12 +3846,7 @@
       const val = SORTS[k], mine = val(b), v = bags.filter(x => x.counts).map(val).filter(x => x != null);
       if (!b.counts || mine == null || v.length < 3) return null;
       const hi = v.filter(x => x > mine).length + 1, lo = v.filter(x => x < mine).length + 1, n = Math.min(hi, lo);
-      return (n === 1 ? '' : ord(n) + ' ') + (hi <= lo ? 'highest' : 'lowest') + ' of ' + v.length;
-    }
-    function rankLines(b, bags) {
-      const line = (k, t, val) => { const r = rankOf(b, bags, k); return r ? '<button type="button" class="rk" data-rank="' + k + '"><i>' + t + '</i><b>' + val + '</b><span>' + r + ' bags</span></button>' : ''; };
-      const out = line('ey', 'EY*', fx(b.ey, 1) + '%') + line('blm', 'Bloom*', fx(b.blm ?? b.blmLog, 0) + ' ml');
-      return out && '<div class="plan-label">Where it ranks<i>on your default recipe</i></div>' + out;
+      return { t: (n === 1 ? '' : ord(n) + ' ') + (hi <= lo ? 'highest' : 'lowest'), n: v.length };
     }
     function openRank(k) {
       const b = reviewBag; listMark = b; listView = 'ey'; listSort = k; listDir = -1; listFilter = {};
@@ -3988,53 +3855,76 @@
       if (row) row.scrollIntoView({ block: 'center' });
     }
     function renderBagPage(el, b, bags) {
-      const G = groupOf(bags.filter(x => x.key !== b.key && bagMatch(x, peerFilter))), U = G.usual || {};
-      const td = (v, hot) => '<td' + (hot ? ' class="hot"' : '') + '>' + v + '</td>';
-      const off = k => b[k] != null && U[k] != null && b[k] !== U[k];
-      const sdt = v => v == null ? '–' : v.toFixed(3).replace(/^0/, '');
-      const row = (t, r, g, cls) => '<tr class="' + cls + '"><td>' + t + '</td>' + td(r.grind ?? (r.dial || '–'), cls === '' && off('grind')) + td(r.water == null ? '–' : r.water + '°', cls === '' && off('water')) +
-        td(r.contact == null ? '–' : fmtMS(r.contact), cls === '' && off('contact')) + td(fx(g.dose, 1)) + td(fx(g.bloom ?? g.bloomLog, 0)) + td(sdt(g.sdT)) + td(fx(g.sdB, 1)) + td(fx(g.rating, 0)) + '</tr>';
-      el.innerHTML = '<button type="button" class="rv-back" data-act="list">‹ All bags</button><h1 class="rv-title">' + esc(bagName(b)) + '</h1>' +
-        '<p class="rv-meta">' + esc([bagSub(b), plural(b.cups, 'cup')].filter(Boolean).join(' · ')) + '</p>' +
+      const view = b.brews.length || !b.past ? bagView : 'cmp';      // a log bag has no cups here, only its summary
+      el.innerHTML = '<div class="rv-bar"><button type="button" data-act="list">‹ All bags</button>' +
+        (b.bean ? '<button type="button" data-act="brew">Brew</button>' + (b.bean.locked ? '' : '<button type="button" data-act="edit">Edit</button>') : b.past ? '<button type="button" data-act="again">Buy again</button>' : '') + '</div>' +
+        '<h1 class="rv-title">' + esc(bagName(b)) + '</h1><p class="rv-meta">' + esc([bagSub(b), plural(b.cups, 'cup')].filter(Boolean).join(' · ')) + '</p>' +
         (b.note ? '<p class="rv-note">' + esc(b.note) + '</p>' : '') +
-        (b.bean ? '<div class="rv-acts"><button type="button" class="tools-data-btn" data-act="brew">brew</button><button type="button" class="tools-data-btn" data-act="edit"' + (b.bean.locked ? ' disabled' : '') +
-            '>edit</button><button type="button" class="tools-data-btn" data-act="delete">delete</button></div>'
-          : b.past ? '<div class="rv-acts"><button type="button" class="tools-data-btn" data-act="again">plan this again</button></div>' : '') +
-        (b.water == null ? '' : '<div class="plan-label">Compare with<i>' + plural(G.n, 'bag') + '</i></div>' + filterChips(peerFilter) +
-          '<table class="rv-cmp"><tr><th></th><th>Grind</th><th>Temp</th><th>Time</th><th>Dose</th><th>Blm</th><th>sd tds</th><th>sd blm</th><th>★</th></tr>' +
-          row('Bean', b, b, '') + row('Peers', U, G, 'p') + '</table>') + rankLines(b, bags) +
-        '<div class="plan-label">Cups</div><div id="rv-cups"></div>';
-      if (b.brews.length) renderCups($('rv-cups'), b.brews);
-      else $('rv-cups').innerHTML = '<p class="rv-empty">' + (b.past ? plural(b.cups, 'cup') + ', kept in the Excel log. Only this bag’s summary is in the app.' : 'No cups yet.') + '</p>';
+        (b.past || b.water == null ? '' : '<div class="seg rv-view">' + [['cups', 'Cups'], ['cmp', 'Compare']].map(([k, t]) => '<button type="button" data-bagview="' + k + '"' + (view === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>') +
+        '<div id="rv-body"></div>';
+      const body = $('rv-body');
+      if (view === 'cmp') body.innerHTML = peerTable(b, bags);
+      else if (b.brews.length) renderCups(body, b.brews);
+      else body.innerHTML = '<p class="rv-empty">No cups yet.</p>';
     }
-    function openFilter(k, f, bags, done) {          // edits filter `f` in place, then done()
-      const count = v => bags.filter(b => bagMatch(b, Object.assign({}, f, { [k]: v }))).length;
-      let opts;
-      if (k === 'since') opts = sinceOptions().map(([v, t]) => [v, t, count(v)]);
-      else {
-        const seen = new Map();          // case-insensitive, first spelling wins
-        bags.filter(b => b[k] && bagMatch(b, Object.assign({}, f, { [k]: '' }))).forEach(b => { const o = seen.get(lc(b[k])); o ? o[2]++ : seen.set(lc(b[k]), [b[k], b[k], 1]); });
-        if (f[k] && !seen.has(lc(f[k]))) seen.set(lc(f[k]), [f[k], f[k], 0]);
-        opts = [['', 'Any', count('')]].concat([...seen.values()].sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1])));
-      }
-      $('filt-title').textContent = k === 'since' ? 'Dates' : FILTERS[k];
-      $('filt-opts').innerHTML = opts.map(([v, t, n]) => '<button type="button" data-v="' + esc(v) + '"' + (lc(f[k]) === lc(v) ? ' class="on"' : '') + '>' + esc(t) + '<span>' + n + '</span></button>').join('');
-      $('filt-opts').scrollTop = 0;
-      $('filt-opts').onclick = e => {
-        const t = e.target.closest('button'); if (!t) return;
-        f[k] = t.dataset.v;
-        $('filt-bg').classList.remove('open');
-        done();
+    // This bean | its peers | where it ranks among every bag
+    function peerTable(b, bags) {
+      const G = groupOf(bags.filter(x => x.key !== b.key && bagMatch(x, peerFilter))), U = G.usual;
+      const rec = r => r.water == null ? '–' : recText(r) + '/' + fmtMS(r.contact), E = rankOf(b, bags, 'ey'), B = rankOf(b, bags, 'blm');
+      const row = (t, mine, peers, r, k) => '<tr><td>' + t + '</td><td' + (k === 'rec' && U && mine !== peers ? ' class="hot"' : '') + '>' + mine + '</td><td>' + peers + '</td><td>' +
+        (r ? '<button type="button" class="an-link" data-rank="' + k + '">' + r.t + '</button>' : '') + '</td></tr>';
+      return '<div class="rv-top">' + filterPill(peerFilter) + '<i>' + plural(G.n, 'other bag') + '</i></div>' +
+        '<table class="an-cmp bag"><tr><th></th><th>This bean</th><th>Typical</th><th>' + (E || B ? 'Of all ' + (E || B).n : '') + '</th></tr>' +
+        row('Recipe', rec(b), U ? rec(U) : '–', null, 'rec') + row('Dose', fx(b.dose, 1), fx(G.dose, 1)) + row('Bloom', fx(b.bloom ?? b.bloomLog, 0), fx(G.bloom, 0)) +
+        row('EY*', fx(b.ey, 1), fx(G.ey, 1), E, 'ey') + row('Bloom*', fx(b.blm ?? b.blmLog, 0), fx(G.blm, 0), B, 'blm') + row('Bean★', b.rating ?? '–', fx(G.rating, 0)) + '</table>' +
+        '<p class="rv-foot">* = on your default recipe.' + (b.past ? ' The cups themselves are in your Excel log.' : '') + '</p>';
+    }
+    // One sheet for every filter: the five fields, then a field's values. Edits `f` in
+    // place; closing the sheet any way at all applies it.
+    let filtClose = () => {};
+    function openFilter(f, bags, done) {
+      const box = $('filt-opts');
+      const menu = () => {
+        $('filt-title').textContent = 'Show which bags?';
+        box.innerHTML = Object.entries(FILTERS).concat([['since', 'Dates']]).map(([k, t]) => { const v = k === 'since' ? sinceText(f) : f[k];
+          return '<button type="button" data-k="' + k + '"' + (v ? ' class="set"' : '') + '>' + t + '<span>' + esc(v || 'Any') + '</span></button>'; }).join('') +
+          '<div class="filt-foot">' + (filterText(f) ? '<button type="button" class="tools-data-btn" data-clear="1">clear</button>' : '') +
+          '<button type="button" class="ed-done" data-done="1">Show ' + plural(bags.filter(b => bagMatch(b, f)).length, 'bag') + '</button></div>';
       };
+      const values = k => {
+        const count = v => bags.filter(b => bagMatch(b, Object.assign({}, f, { [k]: v }))).length;
+        let opts;
+        if (k === 'since') opts = sinceOptions().map(([v, t]) => [v, t, count(v)]);
+        else {
+          const seen = new Map();          // case-insensitive, first spelling wins
+          bags.filter(b => b[k] && bagMatch(b, Object.assign({}, f, { [k]: '' }))).forEach(b => { const o = seen.get(lc(b[k])); o ? o[2]++ : seen.set(lc(b[k]), [b[k], b[k], 1]); });
+          if (f[k] && !seen.has(lc(f[k]))) seen.set(lc(f[k]), [f[k], f[k], 0]);
+          opts = [['', 'Any', count('')]].concat([...seen.values()].sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1])));
+        }
+        $('filt-title').textContent = k === 'since' ? 'Dates' : FILTERS[k];
+        box.innerHTML = opts.map(([v, t, n]) => '<button type="button" data-set="' + k + '" data-v="' + esc(v) + '"' + (lc(f[k]) === lc(v) ? ' class="on"' : '') + '>' + esc(t) + '<span>' + n + '</span></button>').join('');
+        box.scrollTop = 0;
+      };
+      filtClose = () => { $('filt-bg').classList.remove('open'); done(); };
+      box.onclick = e => {
+        const t = e.target.closest('button'); if (!t) return;
+        const d = t.dataset;
+        if (d.k) values(d.k);
+        else if (d.set) { f[d.set] = d.v; menu(); }
+        else if (d.clear) { Object.keys(f).forEach(k => f[k] = ''); menu(); }
+        else filtClose();
+      };
+      menu();
       $('filt-bg').classList.add('open');
     }
-    $('filt-bg').addEventListener('click', e => { if (e.target.id === 'filt-bg') $('filt-bg').classList.remove('open'); });
+    $('filt-bg').addEventListener('click', e => { if (e.target.id === 'filt-bg') filtClose(); });
     $('screen-review').addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
-      if (d.filt) openFilter(d.filt, reviewBag ? peerFilter : listFilter, allBags().filter(b => b.key !== reviewBag), () => { reviewY = 0; renderReview(); });
+      if (d.filt) openFilter(reviewBag ? peerFilter : listFilter, allBags().filter(b => b.key !== reviewBag && (!reviewBag || b.counts)), () => renderReview());
+      else if (d.bagview) { bagView = d.bagview; renderReview(); }
       else if (d.sort) { if (listSort === d.sort) listDir *= -1; else { listSort = d.sort; listDir = -1; } renderReview(); }
-      else if (d.view) { listView = d.view; listMark = null; if (!(d.view === 'ey' ? ['date', 'ey', 'sdE', 'blm', 'sdB'] : ['date', 'recipe', 'dose', 'bloom', 'rating']).includes(listSort)) { listSort = d.view === 'ey' ? 'ey' : 'date'; listDir = -1; } reviewY = 0; renderReview(); }
+      else if (d.view) { listView = d.view; listMark = null; if (!(d.view === 'ey' ? ['date', 'ey', 'sdE', 'blm', 'sdB'] : ['date', 'recipe', 'dose', 'bloom', 'rating']).includes(listSort)) { listSort = d.view === 'ey' ? 'ey' : 'date'; listDir = -1; } renderReview(); }
       else if (d.rank) openRank(d.rank);
       else if (d.bag) openReview(d.bag);
       else if (d.act === 'list') { listMark = null; openReview(null); }
@@ -4043,7 +3933,6 @@
         if (d.act === 'brew') brewFromBean(b.bean);
         else if (d.act === 'edit') editBean(b.bean);
         else if (d.act === 'again') planAgain(b);
-        else if (d.act === 'delete') deleteBean(b.bean);
       }
     });
     // ── Analyze: Marginals · Consistency · Taste (v15.2) ─────────
@@ -4127,9 +4016,9 @@
               (e ? signed(e.v, DEC[y]) + ' ' + pm(e.m, DEC[y]) : '–') + '</small></td>';
           }).join('') + '</tr>').join('') + '</table>';
       };
-      el.innerHTML = '<div class="plan-label">Measured from<i>' + plural(cups.length, 'cup') + ', ' + plural(nb, 'bean') + '</i></div>' + filterChips(margFilter) +
+      el.innerHTML = '<div class="rv-top">' + filterPill(margFilter) + '<i>' + plural(cups.length, 'cup') + ', ' + plural(nb, 'bean') + '</i></div>' +
         (say ? '<p class="an-say" style="padding-top:14px">' + say + '</p>' : '') + SENS_VARS.map(table).join('') +
-        '<p class="rv-foot">Large = what you assume (tap to change). Small = what your Black Magic cups show, with its margin of error. Amber means they disagree by more than that margin, on at least two beans. – means no cups to measure it.</p>';
+        '<p class="rv-foot">Large = what you assume (tap to change). Small = what your cups show. Amber = they clearly disagree.</p>';
     }
 
     // 2. STEADINESS: how closely cups of the same bean AND recipe repeat, in 4-week blocks
@@ -4186,11 +4075,11 @@
       });
       el.innerHTML = '<div class="plan-label">Am I consistent?<i>' + (now ? 'last 4 weeks, ' + plural(now.n, 'cup') : '') + '</i></div>' +
         (charts ? '<p class="an-say">' + (say.join('<br>') || 'Not enough repeat cups lately to judge.') + '</p>' + charts +
-          '<p class="rv-foot">SD between cups of the same bean and recipe, in 4-week blocks ending on the date shown. Lower is steadier. Dose and bloom changes are allowed for.</p>'
+          '<p class="rv-foot">Spread (SD) between cups of the same bean and recipe, in 4-week blocks. Lower is steadier.</p>'
           : '<p class="rv-empty">Needs a few more repeat cups of the same bean and recipe.</p>');
     }
 
-    // 3. TASTE. Bean★ averaged by any one thing. For grind and temp an average mostly says
+    // 3. TASTE: Bean★ averaged by any one thing. For grind and temp an average mostly says
     // which COFFEES were good, so "kept" answers the real question: of the beans tried at
     // more than one setting, how many ended with this one as their best recipe.
     let tasteBy = 'country', tasteFilter = {};
@@ -4229,22 +4118,20 @@
           say = 'With 3 or more bags each, ' + esc(a.t) + ' leads ' + esc(b.t) + ' by ' + d.toFixed(1) + (d > margin ? ', more than chance would usually give.' : ', which could easily be chance (±' + margin.toFixed(1) + ').');
         } else say = 'Too few rated bags to call a favorite yet. It takes two groups of 3 or more.';
       }
-      el.innerHTML = '<div class="plan-label">What scores best?<i>' + plural(T.bags, 'Black Magic bag') + '</i></div>' +
-        '<div class="an-group">' + Object.entries(TASTE_BY).map(([k, t]) => '<button type="button" class="rv-chip' + (tasteBy === k ? ' on' : '') + '" data-by="' + k + '" aria-pressed="' + (tasteBy === k) + '">' + t + '</button>').join('') + '</div>' +
-        '<div class="plan-label">Only these bags</div>' + filterChips(tasteFilter) +
+      el.innerHTML = '<div class="an-group" style="padding-top:12px">' + Object.entries(TASTE_BY).map(([k, t]) => '<button type="button" class="rv-chip' + (tasteBy === k ? ' on' : '') + '" data-by="' + k + '" aria-pressed="' + (tasteBy === k) + '">' + t + '</button>').join('') + '</div>' +
+        '<div class="rv-top">' + filterPill(tasteFilter) + '<i>' + plural(T.bags, 'Black Magic bag') + '</i></div>' +
         (T.list.length ? '<p class="an-say" style="padding-top:14px">' + say + '</p><table class="an-rank"><tr><th>' + TASTE_BY[tasteBy] + (tasteBy === 'grind' ? ' (EG1)' : '') + '</th><th>' + (T.knob ? 'Best for' : 'Bags') + '</th><th>Bean★</th>' + (T.knob ? '<th>Kept</th>' : '') + '</tr>' +
           T.list.map(g => '<tr><td>' + esc(g.t) + '</td><td>' + (T.knob || !g.n ? plural(g.n || 0, 'bag') : '<button type="button" class="an-link" data-group="' + esc(g.t) + '">' + plural(g.n, 'bag') + '</button>') + '</td><td class="s">' + fx(mean(g.stars), 1) + '</td>' +
             (T.knob ? '<td>' + (g.tried ? g.kept + ' of ' + g.tried : '–') + '</td>' : '') + '</tr>').join('') + '</table>' +
-          '<p class="rv-foot">' + (T.knob ? 'Kept: of the beans tried here and at another ' + name + ', how many ended here as their best recipe. That is a fairer test than Bean★, which mostly reflects the coffee.' + (tasteBy === 'grind' ? ' Grinds are rounded to a whole step.' : '')
-            : 'Average Bean★, Black Magic bags only.') + '</p>'
+          (T.knob ? '<p class="rv-foot">Kept = of the beans tried here and at another ' + name + ', how many ended here.</p>' : '')
           : '<p class="rv-empty">No Black Magic bags match these filters.</p>');
     }
 
-    // COMPARE: two filters side by side. ± is the 95% margin on the difference (Welch);
+    // 4. COMPARE: two filters side by side. ± is the 95% margin on the difference (Welch);
     // amber only when the difference is bigger than that.
     let cmp = null;
     const tCrit = df => 1.96 + 2.37 / df + 2.82 / (df * df) + 2.56 / (df * df * df);
-    const CMP_ROWS = [['Grind', 'grind', 1], ['Temp', 'water', 0], ['Dose', 'dose', 1], ['Bloom', 'bloom', 0], ['sd tds', 'sdT', 3], ['sd bloom', 'sdB', 1], ['Bean★', 'rating', 1]];
+    const CMP_ROWS = [['Dose', 'dose', 1], ['Bloom', 'bloom', 0], ['EY*', 'ey', 1], ['Bean★', 'rating', 1]];
     function startCompare(bags) {             // the two countries brewed most in the last 3 years
       const since = sinceOptions()[3][0], n = new Map();
       bags.filter(b => b.counts && b.country && b.date >= since).forEach(b => n.set(b.country, (n.get(b.country) || 0) + 1));
@@ -4266,44 +4153,35 @@
       if (!cmp) cmp = startCompare(bags);
       const pick = f => bags.filter(b => b.counts && bagMatch(b, f)).sort((x, y) => x.date < y.date ? 1 : -1);
       const A = pick(cmp.A), B = pick(cmp.B), GA = groupOf(A), GB = groupOf(B);
-      // Column names = whatever tells the two filters apart
-      const keys = Object.keys(FILTERS), words = (f, o) => keys.filter(k => f[k] && lc(f[k]) !== lc(o[k])).map(k => f[k]);
-      const when = f => (sinceOptions().find(o => o[0] === (f.since || '')) || ['', ''])[1];
-      const label = (f, o, side) => words(f, o).concat((f.since || '') !== (o.since || '') ? [when(f)] : []).join(' ') || side;
-      const la = label(cmp.A, cmp.B, 'A'), lb = label(cmp.B, cmp.A, 'B');
       const usual = G => G.usual ? G.usual.grind + '/' + G.usual.water + ' <small>' + G.usual.n + ' of ' + G.n + '</small>' : '–';
       const vals = (L, k) => L.map(b => b[k]).filter(v => v != null);
       const num = (v, dec) => v.length ? (dec === 3 ? mean(v).toFixed(3).replace(/^0/, '') : mean(v).toFixed(dec)) : '–';
       const both = A.filter(b => B.includes(b)).length;
-      const notes = (L, t) => { const w = L.filter(b => b.note).sort((x, y) => (y.rating || 0) - (x.rating || 0)).slice(0, 5); return w.length ? '<div class="plan-label">Your notes: ' + esc(t) + '</div>' + w.map(b => bagRow(b, true)).join('') : ''; };
-      el.innerHTML = '<div class="plan-label" style="padding-top:28px">Compare two groups<i>tap to change</i></div>' +
-        '<table class="an-cmp"><tr><th></th><th>A</th><th>B</th><th>A − B</th></tr>' +
-        Object.entries(FILTERS).concat([['since', 'Dates']]).map(([k, t]) => '<tr class="f"><td>' + t + '</td>' + ['A', 'B'].map(x =>
-          '<td><button type="button" class="an-pick' + (cmp[x][k] ? ' on' : '') + '" data-filt="' + k + '" data-side="' + x + '">' + esc(k === 'since' ? when(cmp[x]) : cmp[x][k] || 'Any') + '</button></td>').join('') + '<td></td></tr>').join('') +
-        '<tr class="first"><td>Bags</td>' + [['A', A], ['B', B]].map(([x, L]) => '<td><button type="button" class="an-link" data-see="' + x + '">' + L.length + '</button></td>').join('') + '<td></td></tr>' +
-        '<tr><td>Usual</td><td>' + usual(GA) + '</td><td>' + usual(GB) + '</td><td></td></tr>' +
+      el.innerHTML = '<div class="an-side">A' + filterPill(cmp.A, 'A') + '</div><div class="an-side">B' + filterPill(cmp.B, 'B') + '</div>' +
+        '<table class="an-cmp" style="margin-top:14px"><tr><th></th><th>A</th><th>B</th><th>A − B</th></tr>' +
+        '<tr><td>Bags</td>' + [['A', A], ['B', B]].map(([x, L]) => '<td><button type="button" class="an-link" data-see="' + x + '">' + L.length + '</button></td>').join('') + '<td></td></tr>' +
+        '<tr><td>Recipe</td><td>' + usual(GA) + '</td><td>' + usual(GB) + '</td><td></td></tr>' +
         CMP_ROWS.map(([t, k, dec]) => { const a = vals(A, k), b = vals(B, k), few = (v, L) => v.length && v.length < L.length ? ' <small>n=' + v.length + '</small>' : '';
           return '<tr><td>' + t + '</td><td>' + num(a, dec) + few(a, A) + '</td><td>' + num(b, dec) + few(b, B) + '</td>' + diffCell(a, b, dec) + '</tr>'; }).join('') + '</table>' +
         '<p class="rv-foot">' + (both ? plural(both, 'bag') + (both === 1 ? ' is' : ' are') + ' in both groups, so the difference is understated. ' : '') +
-        'Averages by bag. ± is the margin of error; amber means the difference is bigger than chance would usually give. Bloom and ★ come from Black Magic bags only.</p>' +
-        notes(A, la) + notes(B, lb);
+        'Amber = a bigger difference than chance would usually give. * = on your default recipe.</p>';
     }
     function renderAnalyze() {
       document.querySelectorAll('#an-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === anTab));
-      ['marg', 'steady', 'taste'].forEach(t => $('an-' + t).hidden = t !== anTab);
+      ['marg', 'steady', 'taste', 'cmp'].forEach(t => $('an-' + t).hidden = t !== anTab);
       if (anTab === 'marg') renderMarginals($('an-marg'));
       else if (anTab === 'steady') renderSteady($('an-steady'));
-      else { renderTaste($('an-rank')); renderCompare($('an-compare')); }
+      else if (anTab === 'taste') renderTaste($('an-taste'));
+      else renderCompare($('an-cmp'));
     }
     $('screen-analyze').addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
       if (d.tab) { anTab = d.tab; renderAnalyze(); $('screen-analyze').scrollTop = 0; }
       else if (d.sens) openEditor(d.sens);
-      else if (d.by) { tasteBy = d.by; renderTaste($('an-rank')); }
+      else if (d.by) { tasteBy = d.by; renderTaste($('an-taste')); }
       else if (d.group) { listFilter = Object.assign({}, tasteFilter, { [tasteBy]: d.group }); if (!listFilter.since) listFilter.since = sinceOptions().find(o => o[1] === 'Black Magic only')?.[0] || ''; openReview(null); }
-      else if (d.filt && !d.side) openFilter(d.filt, anTab === 'marg' ? margFilter : tasteFilter, allBags().filter(b => b.bean && b.counts), renderAnalyze);
-      else if (d.filt) openFilter(d.filt, cmp[d.side], allBags().filter(b => b.counts), () => renderCompare($('an-compare')));
+      else if (d.filt) openFilter(anTab === 'marg' ? margFilter : anTab === 'taste' ? tasteFilter : cmp[d.filt], allBags().filter(b => b.counts && (anTab === 'cmp' || b.bean)), renderAnalyze);
       else if (d.see) { listFilter = Object.assign({}, cmp[d.see]); openReview(null); }
       else if (d.bag) openReview(d.bag);
     });
@@ -4391,6 +4269,7 @@
       }
       saveDraft();
       showScreen('brew');
+      aimReview(beanKey(currentBean));   // after showScreen, which stores the old page's place
       growNotes();   // setBeanBar() sized the notes while the brew screen was still
                      // hidden (0 slack → base 2/4 lines); re-measure now it's visible,
                      // same as startBrewWith() — brew-from-history vs coffee-bar pick
@@ -4415,7 +4294,7 @@
       const beans = getBeans().sort((a, b) => b.id - a.id);
       list.innerHTML = '';
       if (!beans.length) {
-        list.innerHTML = '<div class="history-empty">No saved beans yet.</div>';
+        list.innerHTML = '<div class="history-empty">No beans yet. Add one in Plan.</div>';
         return;
       }
       beans.forEach(b => {
@@ -4427,23 +4306,13 @@
               <span class="bc-name"></span>
               <div class="bc-stats"></div>
             </div>
-            <div class="bc-cols">
-              <span class="bc-num"></span>
-              <span class="bc-num"></span>
-              <span class="bc-rating"></span>
-            </div>
+            <span class="bc-rating"></span>
           </div>`;
         // Name line = "Roaster Coffee" (exact Brew-History-header format, no
         // separator); long pairs ellipsize before the right columns.
         card.querySelector('.bc-name').textContent =
           [b.roaster, b.name || 'Untitled bean'].filter(Boolean).join(' ');
-        // Right side: three aligned columns — standardized dose & bloom (the
-        // bean's best translated to the default recipe; cross-bean comparable)
-        // + Bean★ (the verdict, amber; blank if unrated).
-        const std = standardizedDoseBloom(b);
-        const nums = card.querySelectorAll('.bc-num');
-        nums[0].textContent = std && std.dose  != null ? (Math.round(std.dose * 10) / 10) + 'g' : '';
-        nums[1].textContent = std && std.bloom != null ? Math.round(std.bloom) + 'ml' : '';
+        // Right side: Bean★ only — this list is for picking; the numbers are in Review
         card.querySelector('.bc-rating').textContent = (b.rating ?? '') === '' ? '' : b.rating;
         // Process compressed to one letter (W/N/H; anything else omitted)
         const procL = { washed: 'W', natural: 'N', honey: 'H' }[(b.process || '').trim().toLowerCase()] || '';

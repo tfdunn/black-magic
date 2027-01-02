@@ -379,7 +379,32 @@ Web-Audio quirk), so a clean launch is now the common path — these tune for it
   vs 4/5 via brew-from-history — now re-runs `growNotes()` after `showScreen`,
   like `startBrewWith`. CACHE v74. **v12.3:** tokens within a group order by **cup count desc** (ties → newest cup; the most-brewed variant is the one of interest), untokened last; caption "Bloom+30ml fast" (parallels "Pour 27ml slow"). CACHE v75. **v12.4 (Aug 18):** first-interval phases back to **equal 10s thirds** — 0–10 Bloom+30 fast · 10–20 Agitate · 20–30 Pour X slow; sub-beeps **10/20** (the v12.2 15/20 split is reverted). CACHE v76.
 
-## v15 (Jan 2027) — five tabs: Plan · Brew · Review · Analyze · Assume (latest; overrides navigation everywhere below)
+## v16 (Jan 2 2027) — simplification pass (latest; overrides v15 below and everything older)
+TFD: v15 was "too much for an iPhone app"; "a clean simple design is essential"; parts that replicate another tab
+"confuse". **The rules for anything new: each thing appears in ONE place, and each view answers ONE question.** Before
+adding a control, look for the screen that already has it. No formula changed (every computed number matched v15.4).
+- **Tabs:** Assume · Plan · Brew · Review · Analyze. The app still launches on Brew.
+- **Plan = the pre-v15 bean form**, centered, all eight recipe cells, no peer analytics (gone: Last time/Similar/Default
+  cards, similar bags, "why" text). A new bean starts on the Assume default. Only when `earlierBags()` finds the same coffee does
+  one line appear (`#plan-again`, "From your Jul ’26 bag · use default"); `planSkip` is the way back to the default.
+  Delete bean sits at the bottom of the edit form.
+- **Save opens Review on that bean** 600 ms after "saved ✓" (`openReview(beanKey(...))`), unless another tab was tapped first.
+  Taps on the round button are ignored while "saved ✓" shows. `aimReview()` points Review at whatever coffee is picked to
+  brew, so the tab opens on the bean in the cup; tapping Review again lists all bags. Call it AFTER `showScreen('brew')`,
+  which stores the old page's scroll position.
+- **The newest cup leads its bean's page** (`.brew-line.latest`), directly above the ★ line, and is left out of its group
+  below (it still counts there).
+- **One filter control everywhere:** `filterPill(f)` opens one sheet, `openFilter(f, bags, done)`, which edits the filter in
+  place and applies it however it is closed. The chip rows are gone.
+- **Review:** Typical/Average rows show only when a filter is on. A bean page is **Cups | Compare** (`bagView`); Compare
+  (`peerTable`) = this bean, typical of its peers, rank among all bags. Log bags have no cups here, so they open on Compare.
+- **Analyze:** Marginals · Consistency · Taste · **Compare** (its own view: dose, bloom, EY*, Bean★; no notes or SD rows).
+- **Assume:** default recipe, old-grinder offset, a link to the sensitivities, data buttons. **The only sensitivity table is
+  Analyze ▸ Marginals** (EG1 dial); `buildSensTables()` now makes hidden stores only. Backup lives only here (amber dot when stale).
+- **Coffee picker** = name, origin, Bean★. `standardizedDoseBloom()` is gone; Review ▸ Extraction has those numbers.
+  sw.js CACHE v89; stamp "v16 · cache v89".
+
+## v15 (Jan 2027) — five tabs: Plan · Brew · Review · Analyze · Assume (overrides navigation everywhere below)
 TFD's redesign. The "Black Magic" title and all per-screen headers are gone; `#tabs` is the only navigation
 and takes the same 37px, so the Brew screen is unchanged. Mockup: `Redesign 2027/` (untracked, his data).
 - **Three data regimes (TFD).** *Beginner* (before bag 75) = ignored. *Technician* (bag 75 → Black Magic) = trust

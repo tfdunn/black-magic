@@ -1,5 +1,5 @@
 // Black Magic service worker — caches the app shell for offline use.
-const CACHE = 'blackmagic-v88';
+const CACHE = 'blackmagic-v89';
 const ASSETS = [
   './',
   './index.html',
